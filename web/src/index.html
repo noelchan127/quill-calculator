@@ -1116,7 +1116,7 @@ class Editor{
     const row=this.cur.row;
     if(ch==='h'){ const p=row[this.cur.i-1]; if(p&&p.t==='c'&&/^a?(sin|cos|tan)\($/.test(p.v)){ const ap=this.autoParen; p.v=p.v.slice(0,-1)+'h('; this.changed(); this.autoParen=ap; return; } }
     /* typing "randint": "rand" became Ran#, so turn it back into letters once an "i" follows */
-    if(ch==='i'){ const p=row[this.cur.i-1]; if(p&&p.t==='c'&&p.v==='Ran#'){ row.splice(this.cur.i-1,1,...[...'rand'].map(c=>C(c))); this.cur.i+=3; } }
+    if(ch==='i'){ const p=row[this.cur.i-1]; if(p&&p.t==='c'&&p.v==='Ran#'&&p.typed){ row.splice(this.cur.i-1,1,...[...'rand'].map(c=>C(c))); this.cur.i+=3; } }
     this.ins(C(ch));
     let s='',j=this.cur.i;
     while(j>0&&row[j-1].t==='c'&&/^[a-z]$/.test(row[j-1].v)){ s=row[j-1].v+s; j--; }
@@ -1125,7 +1125,8 @@ class Editor{
         const st=this.cur.i-nm.length; row.splice(st,nm.length); this.cur.i=st;
         const a=TYPEDMAP[nm];
         if(a[0]==='s'){ this.struct(a.slice(2)); if(a==='s:sqrt'||a==='s:abs') this.autoBox={row:this.cur.row,open:false}; return; }
-        this.ins(C(a.slice(2))); this.changed();
+        const n=C(a.slice(2)); if(nm==='rand') n.typed=true; /* only a typed Ran# turns back into letters */
+        this.ins(n); this.changed();
         if(a.endsWith('(')) this.autoParen={row,i:this.cur.i};
         return;
       }
@@ -1495,7 +1496,8 @@ let toolTab='settings';
 /* focus goes back to where it was (usually the expression) when the menu closes */
 let toolsReturn=null;
 function openTools(tab){ if($('#tools').hidden) toolsReturn=document.activeElement; toolTab=tab; $('#tools').hidden=false; renderTools(); }
-function closeTools(){ $('#tools').hidden=true; const r=toolsReturn; toolsReturn=null; if(r&&r.isConnected&&typeof r.focus==='function') try{ r.focus({preventScroll:true}); }catch(e){} }
+function closeTools(){ $('#tools').hidden=true; const r=toolsReturn; toolsReturn=null; /* not into a text box on a touch screen, where focusing it would pop up the phone's keyboard */
+  if(r&&r.isConnected&&typeof r.focus==='function'&&!(r.matches('input,textarea')&&!matchMedia('(hover:hover)').matches)) try{ r.focus({preventScroll:true}); }catch(e){} }
 $('#tclose').onclick=closeTools;
 $('#tools').addEventListener('pointerdown',e=>{ if(e.target===$('#tools')) closeTools(); });
 const insertAnd=a=>{ closeTools(); act(a); };
