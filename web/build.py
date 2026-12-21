@@ -7,6 +7,7 @@ src/index.html, so the result needs no network access. Run `npm ci` first.
 """
 import base64
 import html
+from html.parser import HTMLParser
 import hashlib
 import os
 import re
@@ -19,6 +20,35 @@ NM = os.path.join(HERE, 'node_modules')
 def read(*p):
     with open(os.path.join(*p), encoding='utf-8') as f:
         return f.read()
+
+
+class _Blocks(HTMLParser):
+    """Collects the raw text of every <script> and <style> element, in page order."""
+    def __init__(self):
+        super().__init__(convert_charrefs=False)
+        self.blocks, self.cur = [], None
+
+    def handle_starttag(self, tag, attrs):
+        if tag in ('script', 'style'):
+            self.cur = [tag, attrs, []]
+
+    def handle_data(self, data):
+        if self.cur is not None:
+            self.cur[2].append(data)
+
+    def handle_endtag(self, tag):
+        if self.cur is not None and tag == self.cur[0]:
+            self.blocks.append((self.cur[0], self.cur[1], ''.join(self.cur[2])))
+            self.cur = None
+
+
+def inline_blocks(page):
+    """Script and style contents for the CSP hashes. Uses an HTML parser rather than regular expressions:
+    GitHub code scanning flags tag-matching regexes ("Bad HTML filtering regexp")."""
+    p = _Blocks()
+    p.feed(page)
+    p.close()
+    return p.blocks
 
 
 def font_face(family, pkg, subset, weight, style, unicode_range=''):
@@ -97,11 +127,12 @@ def main():
     # manifest, icons and service worker is only used on the website (the page registers them there and nowhere else).
     def sha(text):
         return "'sha256-" + base64.b64encode(hashlib.sha256(text.encode('utf-8')).digest()).decode() + "'"
-    scripts = [sha(m.group(1)) for m in re.finditer(r'<script>(.*?)</script>', page, re.S)]
-    scripts += [sha(m.group(1)) for m in re.finditer(r'<script id="engine">(.*?)</script>', page, re.S)]
-    styles = [sha(m.group(1)) for m in re.finditer(r'<style>(.*?)</style>', page, re.S)]
-    if re.search(r'<script(?! id="engine")(?!>)', page):
+    blocks = inline_blocks(page)
+    if any(tag == 'script' and attrs not in ([], [('id', 'engine')]) for tag, attrs, _ in blocks):
         sys.exit('a <script> tag with attributes would not be covered by the CSP hashes')
+    scripts = [sha(t) for tag, attrs, t in blocks if tag == 'script' and not attrs]
+    scripts += [sha(t) for tag, attrs, t in blocks if tag == 'script' and attrs]
+    styles = [sha(t) for tag, attrs, t in blocks if tag == 'style']
     csp = ("default-src 'none'; script-src " + ' '.join(scripts) + "; style-src " + ' '.join(styles) +
            "; font-src data:; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src ipc: http://ipc.localhost; base-uri 'none'; form-action 'none'")
     meta = '<meta http-equiv="Content-Security-Policy" content="' + csp + '">\n'

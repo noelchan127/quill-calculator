@@ -47,5 +47,6 @@ Read this first, whichever AI tool you are (Claude, Codex, Gemini, etc.). `CLAUD
 ## Gotchas
 - Keep the Android package id, the Windows identifier (`io.github.noelchan127.calculator`) and the storage key `natcalc-v1` unchanged: updates and saved settings depend on them, whatever the app is called.
 - The algebra engine (nerdamer) is sometimes wrong (derivatives, simplify, factor). `derivCheck` and `agrees` in `solve.js` check its answers numerically before they are shown; keep these checks. `NJ.solveEquations` rewrites the array it is given, so pass a copy.
+- Don't find HTML tags with regular expressions in `web/build.py` (or elsewhere): GitHub CodeQL flags it as "Bad HTML filtering regexp". Use `html.parser`, as `inline_blocks` does.
 - Use `gh api` (REST) rather than GraphQL `gh` commands, which may be blocked in agent sessions.
 - Android release signing uses repository secrets; never print or commit them.
