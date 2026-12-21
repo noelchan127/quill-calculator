@@ -149,6 +149,24 @@ function sameFn(a,b,v){
   for(const x of SAME_AT){ const p=evalAst(a,{[v]:x}), q=evalAst(b,{[v]:x}); if(!Number.isFinite(p)||!Number.isFinite(q)) continue; seen++; if(Math.abs(p-q)>1e-6*(1+Math.abs(p))) return false; }
   return seen>0;
 }
+/* false only if a and b give clearly different values somewhere both are defined (a domain change is allowed):
+   the algebra engine's simplify and factor sometimes return something that isn't equal to the input */
+function agrees(a,b,v){
+  for(const x of SAME_AT){ const p=evalAst(a,{[v]:x}), q=evalAst(b,{[v]:x}); if(Number.isFinite(p)&&Number.isFinite(q)&&Math.abs(p-q)>1e-6*(1+Math.abs(p))) return false; }
+  return true;
+}
+/* Is d really the derivative of f? Compared with a numerical derivative at the SAME_AT points, skipping points where
+   the numerical value isn't reliable (two step sizes disagree). 'ok', 'bad', or 'unknown' when nothing could be checked.
+   Needed because the algebra engine gets some derivatives wrong, e.g. d/dx 3·acos(2x) = −2/√(1 − 4x²). */
+function derivCheck(f,d,v){
+  let seen=0;
+  for(const x of SAME_AT){
+    const nd=h=>(evalAst(f,{[v]:x+h})-evalAst(f,{[v]:x-h}))/(2*h), h=1e-4*(1+Math.abs(x)), a=nd(h), b=nd(h/10), y=evalAst(d,{[v]:x});
+    if(![a,b,y].every(Number.isFinite)||Math.abs(a-b)>1e-4*(1+Math.abs(b))) continue;
+    seen++; if(Math.abs(b-y)>1e-4*(1+Math.abs(b))) return 'bad';
+  }
+  return seen?'ok':'unknown';
+}
 
 /* ---------- tree -> textbook-style row ---------- */
 let PV='x';
@@ -539,7 +557,7 @@ const FIG={
     body+=svgT(x+dl/2,y+dh+16,'l = '+g8(l),'middle')+svgT(x-7,y+dh/2+4,'h = '+g8(h),'end')+svgT(Math.max((F[2][0]+B[2][0])/2+8,x+dl/2+txtW('l = '+g8(l))/2+10),(F[2][1]+B[2][1])/2+10,'w = '+g8(w));
     return svgWrap(x+dl+dx+20,dh+dy+36,body,'Cuboid',f.stretched); }
 };
-if(typeof module!=='undefined') module.exports={plainNum,casStr,parseCAS,astStr,P,casRow,D,sameFn,evalAst,intRule,splitConst,rref,fdet,parseCell,fr,fstr,GEO,geoNum,triAngle,triSvg,FIG,svgWrap,A,listOf,splitTop,fmulM,identF,frow};
+if(typeof module!=='undefined') module.exports={agrees,derivCheck,plainNum,casStr,parseCAS,astStr,P,casRow,D,sameFn,evalAst,intRule,splitConst,rref,fdet,parseCell,fr,fstr,GEO,geoNum,triAngle,triSvg,FIG,svgWrap,A,listOf,splitTop,fmulM,identF,frow};
 
 /*UI*/
 if(typeof document!=='undefined'){
@@ -586,16 +604,24 @@ const onlyX=row=>{ try{ const f=compile(ser(row)); return !f.eq; }catch(e){ retu
 const ORD=['','First','Second','Third','Fourth'];
 
 const runDeriv=guard('deriv',()=>{
-  needLib(); const st=SV.d, v=st.v; PV=v; let cur=casStr(st.row), ast=parseCAS(cur); const input=P(ast), steps=[]; let missing=false;
+  needLib(); const st=SV.d, v=st.v; PV=v; let cur=casStr(st.row), ast=parseCAS(cur); const input=P(ast), steps=[]; let missing=false, corrected=false, unsure=false;
   for(let k=1;k<=st.n;k++){
-    const res=NJ('diff('+cur+','+v+')').toString(), rAst=parseCAS(res); let s=[];
-    try{ const mine=D(ast,v,s); if(!sameFn(mine,rAst,v)&&!(free(rAst,v)&&Math.abs(evalAst(mine,{[v]:0.37})-evalAst(rAst,{}))<1e-9)) s=null; }catch(e){ s=null; }
+    let res=NJ('diff('+cur+','+v+')').toString(), rAst=parseCAS(res), s=[], mine=null;
+    try{ mine=D(ast,v,s); }catch(e){ s=null; }
+    if(s&&!sameFn(mine,rAst,v)&&!(free(rAst,v)&&Math.abs(evalAst(mine,{[v]:0.37})-evalAst(rAst,{}))<1e-9)){
+      /* the steps and the engine disagree: keep whichever passes a numerical check (the engine is sometimes wrong) */
+      if(derivCheck(ast,rAst,v)==='bad'&&derivCheck(ast,mine,v)==='ok'){
+        let best=mine; try{ const t=parseCAS(NJ(astStr(mine)).toString()); if(derivCheck(ast,t,v)==='ok') best=t; }catch(e){}
+        rAst=best; res=astStr(best); corrected=true;
+      }else s=null;
+    }
+    if(!s&&derivCheck(ast,rAst,v)==='bad') unsure=true;
     if(st.n>1) steps.push({head:true,label:ORD[k]+' derivative'});
     if(s){ steps.push(...s); steps.push({label:'Simplify',row:P(rAst)}); } else { missing=true; steps.push({label:'No worked steps for this one; the result comes straight from the algebra engine',row:P(rAst)}); }
     cur=res; ast=rAst;
   }
   const out=P(ast), dn=st.n===1?[C('d')]:[C('d'),{t:'pow',a:chars(st.n)}], dd=st.n===1?[C('d'),C(v)]:[C('d'),C(v),{t:'pow',a:chars(st.n)}];
-  return {blocks:[{title:'Result',row:eqRow([{t:'frac',a:dn,b:dd},...paren(input)],out),send:out,graph:v==='x'&&onlyX(out)}],steps,note:missing?'':'Each step was checked numerically against the engine’s answer.'};
+  return {blocks:[{title:'Result',row:eqRow([{t:'frac',a:dn,b:dd},...paren(input)],out),send:out,graph:v==='x'&&onlyX(out)}],steps,note:unsure?'Warning: a numerical check of this result did not match the derivative. Treat it with caution.':missing?'':corrected?'Each step was checked numerically.':'Each step was checked numerically against the engine’s answer.'};
 });
 
 const runInteg=guard('integ',()=>{
@@ -645,12 +671,18 @@ function runAlg(op){ return guard('alg',()=>{
   if(op!=='solve'){
     if(src.includes('=')||src.includes(',')) throw new SolveError('Simplify, Expand and Factor take a single expression without = or commas.');
     const r=NJ(op+'('+src+')').toString(), name={simplify:'Simplified',expand:'Expanded',factor:'Factorised'}[op], out=casRow(r);
+    if(!agrees(parseCAS(src),parseCAS(r),v)) throw new SolveError('The algebra engine could not '+op+' this correctly: its answer failed a numerical check, so it is not shown.');
     return {blocks:[{title:name,row:eqRow(casRow(src),out),send:out,graph:v==='x'&&onlyX(out)}],note:'Worked steps are not available for '+op+'; the result comes from the algebra engine.'};
   }
   const eqs=splitTop(src,',').filter(Boolean);
   if(eqs.length>1){
     if(!eqs.every(e=>e.split('=').length===2)) throw new SolveError('Each equation in a system needs exactly one = sign.');
-    const sol=NJ.solveEquations(eqs); if(!sol||!sol.length) throw new SolveError('No unique solution was found for this system.');
+    /* the engine rewrites the array it is given, so it gets a copy; it throws for systems without a single solution */
+    let sol=null; try{ sol=NJ.solveEquations(eqs.slice()); }catch(e){} if(!sol||!sol.length) throw new SolveError('No unique solution was found for this system.');
+    /* every value must be a plain number or expression, and must satisfy every equation */
+    const env={}; for(const [n,val] of sol){ if(typeof val!=='number'&&typeof val!=='string') throw new SolveError('No unique solution was found for this system.'); env[n]=typeof val==='number'?val:evalAst(parseCAS(String(val)),{}); }
+    if(!eqs.every(e=>{ const [l,r]=e.split('='), a=evalAst(parseCAS(l),env), b=evalAst(parseCAS(r),env); return Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a-b)<=1e-6*(1+Math.abs(a)+Math.abs(b)); }))
+      throw new SolveError('No unique solution was found for this system.');
     const row=[]; sol.forEach(([n,val],i)=>{ if(i) row.push(C(','),C(' ')); const r=typeof val==='number'?ratApprox(val,99999,1e-11):null; row.push(C(n),C('='),...(r?frow(fr(r[0],r[1])):typeof val==='number'?decRow(val):casRow(String(val)))); });
     return {blocks:[{title:'Solution',row}],note:'Systems are solved by the algebra engine (elimination); worked steps are not shown. Use the Matrix calculator for row-by-row steps on linear systems.'};
   }

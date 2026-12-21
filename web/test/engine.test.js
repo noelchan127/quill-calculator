@@ -178,5 +178,17 @@ check('huge exact fraction as a decimal', R('fnum(fr(10n**305n,1n))'), 1e305);
 check('tiny exact fraction as a decimal', R('fnum(fr(1n,10n**305n))'), 1e-305);
 for (const f of ['asinh(x)', 'acosh(x)', 'atanh(x)', 'logb(2,x)', 'exp(x^2)']) check('worked steps for ' + f, stepsMatch(Sv.casStr(E.chars(f))), true);
 
+// the algebra engine gets some derivatives wrong; derivCheck must catch them so the app shows the worked-steps result
+for (const f of ['acos(2*x)*3', '3*sqrt(e*x)', 'log(x^x/2)']) {
+  const eng = Sv.parseCAS(R('NJ("diff(' + f + ',x)").toString()')), mine = Sv.D(Sv.parseCAS(f), 'x', []);
+  check('derivCheck catches the engine on ' + f, [Sv.derivCheck(Sv.parseCAS(f), eng, 'x'), Sv.derivCheck(Sv.parseCAS(f), mine, 'x')], ['bad', 'ok']);
+}
+check('derivCheck agrees with a correct engine answer', Sv.derivCheck(Sv.parseCAS('sin(x)*x^2'), Sv.parseCAS(R('NJ("diff(sin(x)*x^2,x)").toString()')), 'x'), 'ok');
+
+// the engine's simplify can return a non-equal expression; agrees() must reject it but accept a correct one
+check('agrees rejects a wrong simplification', Sv.agrees(Sv.parseCAS('((x+1)+(sqrt(x)-1/2))/(9*(1/2-(x-2)))'), Sv.parseCAS('(1/9)*(-5+2*x)^(-1)*(1+2*sqrt(x)+2*x)'), 'x'), false);
+check('agrees accepts a correct one', Sv.agrees(Sv.parseCAS('(x+1)^2-(x-1)^2'), Sv.parseCAS('4*x'), 'x'), true);
+check('agrees allows a domain change', Sv.agrees(Sv.parseCAS('sqrt(x)^2'), Sv.parseCAS('x'), 'x'), true);
+
 console.log(pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
