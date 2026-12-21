@@ -10,9 +10,11 @@ fn is_app_page(url: &Url) -> bool {
     url.scheme() == "tauri" || url.host_str() == Some("tauri.localhost") || url.scheme() == "about"
 }
 
-/// Links in the About tab: only https links to GitHub leave the app, and they open in the default browser.
+/// Links in the About tab: only https links to GitHub and the owner's GitHub Pages site leave the app,
+/// and they open in the default browser.
 fn open_in_browser(url: &Url) {
-    if url.scheme() != "https" || url.host_str() != Some("github.com") {
+    let allowed = matches!(url.host_str(), Some("github.com") | Some("noelchan127.github.io"));
+    if url.scheme() != "https" || !allowed {
         return;
     }
     #[cfg(windows)]
