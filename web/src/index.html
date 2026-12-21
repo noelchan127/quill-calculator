@@ -852,6 +852,7 @@ function evaluate0(row){
 
 /* result formatting */
 function decRow(v,forceSci){
+  if(!Number.isFinite(v)) return Number.isNaN(v)?[C('undefined')]:[...(v<0?[C('−')]:[]),C('∞')];
   const fixm=str=>chars(str.replace('-','−'));
   const sciRow=(m,e)=>[...fixm(m),C('×'),C('1'),C('0'),{t:'pow',a:fixm(String(e))}];
   const fmt=forceSci?'scin':S.fmt, d=S.digits;
@@ -1145,7 +1146,7 @@ class Editor{
     for(let row=this.cur.row,p=findParent(this.root,row);p;row=p.prow,p=findParent(this.root,row)){
       const ord=VERT[p.node.t]; if(!ord) continue;
       const k=ord.indexOf(Object.keys(p.node).find(key=>p.node[key]===row)); if(k<0) continue;
-      const to=p.node[ord[k+d]]; if(!to) return;
+      const to=p.node[ord[k+d]]; if(!to) continue; /* already at the top/bottom here: try the box around it */
       this.cur={row:to,i:to.length}; return this.render();
     }
   }

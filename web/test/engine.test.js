@@ -190,5 +190,17 @@ check('agrees rejects a wrong simplification', Sv.agrees(Sv.parseCAS('((x+1)+(sq
 check('agrees accepts a correct one', Sv.agrees(Sv.parseCAS('(x+1)^2-(x-1)^2'), Sv.parseCAS('4*x'), 'x'), true);
 check('agrees allows a domain change', Sv.agrees(Sv.parseCAS('sqrt(x)^2'), Sv.parseCAS('x'), 'x'), true);
 
+// second review: huge or tiny exact fractions, narrow-domain derivatives
+check('fnum (10^315+1)/10^10', R('fnum(fr(10n**315n+1n,10n**10n))'), near(1e305, 1e-12));
+check('fnum 10^500/(3·10^499)', R('fnum(fr(10n**500n,3n*10n**499n))'), near(10 / 3, 1e-12));
+check('fnum 1/3', R('fnum(fr(1n,3n))'), near(1 / 3, 1e-15));
+check('fnum -7/2', R('fnum(fr(-7n,2n))'), -3.5);
+check('frow 10^310 is shown in powers of ten', text(R('frow(fr(10n**310n,1n))')), '1×10^(310)');
+check('frow −2·10^−400', text(R('frow(fr(-2n,10n**400n))')), '−2×10^(−400)');
+check('fstr 10^310/3', R('fstr(fr(10n**310n,3n))'), '≈3.333333333×10^309');
+check('decRow never shows Infinity×10^NaN', text(E.decRow(Infinity)), '∞');
+{ const f = Sv.parseCAS('acos(5*x)*3'), eng = Sv.parseCAS(R('NJ("diff(acos(5*x)*3,x)").toString()'));
+  check('derivCheck sees inside a narrow domain', [Sv.derivCheck(f, eng, 'x'), Sv.derivCheck(f, Sv.D(f, 'x', []), 'x')], ['bad', 'ok']); }
+
 console.log(pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

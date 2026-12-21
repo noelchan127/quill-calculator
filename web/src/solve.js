@@ -151,8 +151,10 @@ function sameFn(a,b,v){
 }
 /* false only if a and b give clearly different values somewhere both are defined (a domain change is allowed):
    the algebra engine's simplify and factor sometimes return something that isn't equal to the input */
+/* SAME_AT plus small points, so functions defined only near 0 (acos(5x) lives in −0.2…0.2) get checked too */
+const CHECK_AT=[0.07,-0.11,0.19,...SAME_AT];
 function agrees(a,b,v){
-  for(const x of SAME_AT){ const p=evalAst(a,{[v]:x}), q=evalAst(b,{[v]:x}); if(Number.isFinite(p)&&Number.isFinite(q)&&Math.abs(p-q)>1e-6*(1+Math.abs(p))) return false; }
+  for(const x of CHECK_AT){ const p=evalAst(a,{[v]:x}), q=evalAst(b,{[v]:x}); if(Number.isFinite(p)&&Number.isFinite(q)&&Math.abs(p-q)>1e-6*(1+Math.abs(p))) return false; }
   return true;
 }
 /* Is d really the derivative of f? Compared with a numerical derivative at the SAME_AT points, skipping points where
@@ -160,7 +162,7 @@ function agrees(a,b,v){
    Needed because the algebra engine gets some derivatives wrong, e.g. d/dx 3·acos(2x) = −2/√(1 − 4x²). */
 function derivCheck(f,d,v){
   let seen=0;
-  for(const x of SAME_AT){
+  for(const x of CHECK_AT){
     const nd=h=>(evalAst(f,{[v]:x+h})-evalAst(f,{[v]:x-h}))/(2*h), h=1e-4*(1+Math.abs(x)), a=nd(h), b=nd(h/10), y=evalAst(d,{[v]:x});
     if(![a,b,y].every(Number.isFinite)||Math.abs(a-b)>1e-4*(1+Math.abs(b))) continue;
     seen++; if(Math.abs(b-y)>1e-4*(1+Math.abs(b))) return 'bad';
@@ -341,11 +343,26 @@ const bgcd=(a,b)=>{ if(a<0n) a=-a; if(b<0n) b=-b; while(b){ [a,b]=[b,a%b]; } ret
 const fr=(n,d=1)=>{ n=BigInt(n); d=BigInt(d); if(d<0n){ n=-n; d=-d; } const g=bgcd(n,d)||1n; return {n:n/g,d:d/g}; };
 const fadd=(a,b)=>fr(a.n*b.d+b.n*a.d,a.d*b.d), fsub=(a,b)=>fr(a.n*b.d-b.n*a.d,a.d*b.d), fmul=(a,b)=>fr(a.n*b.n,a.d*b.d), fdiv=(a,b)=>fr(a.n*b.d,a.d*b.n);
 const fabs=f=>f.n<0n?-f.n:f.n;
-/* numerator and denominator are shortened separately (counting the powers of ten), so 10³⁰⁵/1 doesn't become 10⁵/0 */
-const fnum=f=>{ let n=f.n, d=f.d, e=0; const lim=10n**300n; while(n>lim||-n>lim){ n/=10n; e++; } while(d>lim){ d/=10n; e--; } return Number(n+'e'+e)/Number(d); };
+/* a fraction as m × 10^e with 1 ≤ m < 10, worked out in BigInt so values past the range of ordinary numbers
+   (above about 1.8 × 10³⁰⁸ or below 10⁻³²³) and huge numerators over huge denominators still come out right */
+const fsci=f=>{
+  const neg=f.n<0n, n=neg?-f.n:f.n; if(n===0n) return {neg:false,m:0,e:0};
+  let e=n.toString().length-f.d.toString().length;
+  const q=e>=0?n*10n**20n/(f.d*10n**BigInt(e)):n*10n**BigInt(20-e)/f.d;
+  let m=Number(q)/1e20; if(m<1){ m*=10; e--; } return {neg,m,e};
+};
+const fnum=f=>{ const {neg,m,e}=fsci(f); return m===0?0:(neg?-1:1)*Number(m+'e'+e); };
+/* shown as m × 10^e straight from fsci when an ordinary number can't hold the value */
+const fsciParts=f=>{ let {neg,m,e}=fsci(f), ms=m.toPrecision(10); if(parseFloat(ms)>=10){ e++; ms=(m/10).toPrecision(10); } return {neg,ms:String(parseFloat(ms)),e}; };
 const FBIG=10n**10n, fbig=f=>fabs(f)>=FBIG||f.d>=FBIG;
-const fstr=f=>fbig(f)?'≈'+String(Number(fnum(f).toPrecision(10))).replace('-','−'):(f.n<0n?'−':'')+fabs(f)+(f.d===1n?'':'/'+f.d);
-const frow=f=>{ if(fbig(f)) return decRow(fnum(f)); const b=f.d===1n?chars(fabs(f)):[{t:'frac',a:chars(fabs(f)),b:chars(f.d)}]; return f.n<0n?[C('−'),...b]:b; };
+const fstr=f=>{
+  if(!fbig(f)) return (f.n<0n?'−':'')+fabs(f)+(f.d===1n?'':'/'+f.d);
+  const v=fnum(f); if(Number.isFinite(v)&&v!==0) return '≈'+String(Number(v.toPrecision(10))).replace('-','−');
+  const {neg,ms,e}=fsciParts(f); return '≈'+(neg?'−':'')+ms+'×10^'+String(e).replace('-','−');
+};
+const frow=f=>{
+  if(fbig(f)){ const v=fnum(f); if(Number.isFinite(v)&&v!==0) return decRow(v);
+    const {neg,ms,e}=fsciParts(f); return [...(neg?[C('−')]:[]),...chars(ms),C('×'),C('1'),C('0'),{t:'pow',a:chars(String(e).replace('-','−'))}]; } const b=f.d===1n?chars(fabs(f)):[{t:'frac',a:chars(fabs(f)),b:chars(f.d)}]; return f.n<0n?[C('−'),...b]:b; };
 function parseCell(s){
   s=String(s).trim().replace('−','-'); if(s==='') return fr(0);
   let m=/^(-?\d+)\s*\/\s*(\d+)$/.exec(s); if(m) return /[1-9]/.test(m[2])?fr(m[1],m[2]):null;
