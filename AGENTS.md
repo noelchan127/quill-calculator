@@ -20,6 +20,7 @@ Read this first, whichever AI tool you are (Claude, Codex, Gemini, etc.). `CLAUD
 | `VERSION` | The only version number; every build takes it from here. |
 | `tools/third_party_notices.py` | Regenerates `THIRD-PARTY-NOTICES.md`; run after changing dependencies. |
 | `.github/workflows/build.yml` | Builds web, Windows and Android on every push; see Releasing. |
+| `.github/dependabot.yml` | Grouped version updates: Actions weekly; npm (`web/`, `windows/`), Cargo (`windows/src-tauri`) and Gradle (`android/`) monthly. Tauri 3, Android Gradle Plugin 9 and AndroidX Core 1.17+ are held back as separate tested changes. |
 
 ## Making a change
 1. Edit `web/src/`.
@@ -32,6 +33,15 @@ Read this first, whichever AI tool you are (Claude, Codex, Gemini, etc.). `CLAUD
 - Agent sessions can't push tags or use the releases API; the workflow does both.
 - After each push to `main`, GitHub Pages is refreshed with the offline page from the **latest release**, so the website never shows unreleased work.
 - Check the run succeeded and the release has all files, then tell the owner.
+
+## Dependency updates
+- Dependabot pull requests are built and tested by the workflow. Merge one only when its run passes; the owner decides when.
+- After merging any update that changes `web/package-lock.json` or `windows/src-tauri/Cargo.lock`, run `python3 tools/third_party_notices.py` and commit the refreshed `THIRD-PARTY-NOTICES.md` (Dependabot doesn't do this).
+- The Windows app can't be compiled in a Linux agent workspace (no Windows toolchain); push to `testing` and let CI build it.
+
+## For the next release
+- Tauri updated from 2.12.7 to 2.13.1 (tauri-runtime-wry 2.14.0, CLI 2.13.1), Rust crates refreshed within their versions (433 to 378 in the lock file), `THIRD-PARTY-NOTICES.md` regenerated. Before releasing: re-run the notices script if any dependency changed since, mention the Tauri update in the release notes, and check that the setup exe installs over 1.1.0 keeping settings.
+- Dependabot was added; check its first pull requests (and that the Gradle ones don't fail on compileSdk 35) before the release.
 
 ## Gotchas
 - Keep the Android package id, the Windows identifier (`io.github.noelchan127.calculator`) and the storage key `natcalc-v1` unchanged: updates and saved settings depend on them, whatever the app is called.

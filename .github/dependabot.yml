@@ -1,0 +1,47 @@
+# Routine version updates, grouped so each area arrives as one pull request.
+# Every pull request is built and tested by .github/workflows/build.yml before anything is merged.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns: ['*']
+  - package-ecosystem: npm
+    directories: [/web, /windows]
+    schedule:
+      interval: monthly
+    ignore:
+      # Tauri 3 is a major upgrade (config and API changes); done as its own tested change.
+      - dependency-name: '@tauri-apps/*'
+        update-types: [version-update:semver-major]
+    groups:
+      npm:
+        patterns: ['*']
+  - package-ecosystem: cargo
+    directory: /windows/src-tauri
+    schedule:
+      interval: monthly
+    ignore:
+      # Tauri 3 is a major upgrade (config and API changes); done as its own tested change.
+      - dependency-name: 'tauri*'
+        update-types: [version-update:semver-major]
+    groups:
+      cargo:
+        patterns: ['*']
+  - package-ecosystem: gradle
+    directory: /android
+    schedule:
+      interval: monthly
+    ignore:
+      # Android Gradle Plugin 9 is a major upgrade (needs Gradle 9 and build-script changes); done as its own tested change.
+      - dependency-name: com.android.application
+        update-types: [version-update:semver-major]
+      # From 1.17 AndroidX Core needs a newer compileSdk and Android Gradle Plugin; done together with that upgrade.
+      - dependency-name: androidx.core:*
+        update-types: [version-update:semver-major, version-update:semver-minor]
+    groups:
+      gradle:
+        patterns: ['*']
