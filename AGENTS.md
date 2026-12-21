@@ -21,7 +21,7 @@ Read this first, whichever AI tool you are (Claude, Codex, Gemini, etc.). `CLAUD
 | `tools/third_party_notices.py` | Regenerates `THIRD-PARTY-NOTICES.md`; run after changing dependencies. |
 | `.github/workflows/build.yml` | Builds web, Windows and Android on every push; see Releasing. |
 | `.github/release-notes.md` | This release's notes (what changed); rewritten before each release. |
-| `.github/dependabot.yml` | Grouped version updates: Actions weekly; npm (`web/`, `windows/`), Cargo (`windows/src-tauri`) and Gradle (`android/`) monthly. Tauri 3, Android Gradle Plugin 9 and AndroidX Core 1.17+ are held back as separate tested changes. |
+| `.github/dependabot.yml` | Grouped version updates: Actions weekly; npm (`web/`, `windows/`), Cargo (`windows/src-tauri`) and Gradle (`android/`) monthly. Tauri 3, nerdamer 2, Android Gradle Plugin 9 with Gradle 9, and AndroidX Core 1.17+ are held back as separate tested changes. |
 
 ## Making a change
 1. Edit `web/src/`.
