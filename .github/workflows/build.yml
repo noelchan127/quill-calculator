@@ -247,8 +247,10 @@ jobs:
     if: >-
       always() && github.ref == 'refs/heads/main' &&
       (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      needs.web.result == 'success' && needs.windows.result == 'success' && needs.android.result == 'success' &&
       needs.release.result != 'failure' && needs.release.result != 'cancelled'
-    needs: [release]
+    # Not after a failed build: the website's install files come from this commit.
+    needs: [web, windows, android, release]
     runs-on: ubuntu-latest
     permissions:
       contents: read
