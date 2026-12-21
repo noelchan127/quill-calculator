@@ -142,36 +142,33 @@ The installer also contains Microsoft's Edge WebView2 Runtime bootstrapper, whic
 | aho-corasick | 1.1.5 | Unlicense OR MIT | https://github.com/BurntSushi/aho-corasick |
 | alloc-no-stdlib | 3.0.0 | BSD-3-Clause | https://github.com/dropbox/rust-alloc-no-stdlib |
 | alloc-stdlib | 0.3.0 | BSD-3-Clause | https://github.com/dropbox/rust-alloc-no-stdlib |
-| anyhow | 1.0.104 | MIT OR Apache-2.0 | https://github.com/dtolnay/anyhow |
-| autocfg | 1.5.1 | Apache-2.0 OR MIT | https://github.com/cuviper/autocfg |
+| anyhow | 1.0.105 | MIT OR Apache-2.0 | https://github.com/dtolnay/anyhow |
 | base64 | 0.23.1 | MIT OR Apache-2.0 | https://github.com/marshallpierce/rust-base64 |
-| bit-set | 0.8.0 | Apache-2.0 OR MIT | https://github.com/contain-rs/bit-set |
-| bit-vec | 0.8.0 | Apache-2.0 OR MIT | https://github.com/contain-rs/bit-vec |
+| bit-set | 0.11.1 | Apache-2.0 OR MIT | https://github.com/contain-rs/bit-vec |
+| bit-vec | 0.10.2 | Apache-2.0 OR MIT | https://github.com/contain-rs/bit-vec |
 | bitflags | 2.13.2 | MIT OR Apache-2.0 | https://github.com/bitflags/bitflags |
-| block-buffer | 0.12.1 | MIT OR Apache-2.0 | https://github.com/RustCrypto/utils |
-| brotli | 9.1.3 | BSD-3-Clause AND MIT | https://github.com/dropbox/rust-brotli |
-| brotli-decompressor | 6.3.2 | BSD-3-Clause/MIT | https://github.com/dropbox/rust-brotli-decompressor |
-| bs58 | 0.5.1 | MIT/Apache-2.0 | https://github.com/Nullus157/bs58-rs |
-| byteorder | 1.5.0 | Unlicense OR MIT | https://github.com/BurntSushi/byteorder |
+| block-buffer | 0.12.3 | MIT OR Apache-2.0 | https://github.com/RustCrypto/utils |
+| brotli | 9.1.6 | BSD-3-Clause AND MIT | https://github.com/dropbox/rust-brotli |
+| brotli-decompressor | 6.4.2 | BSD-3-Clause/MIT | https://github.com/dropbox/rust-brotli-decompressor |
+| byteorder | 1.5.1 | Unlicense OR MIT | https://github.com/BurntSushi/byteorder |
 | bytes | 1.12.2 | MIT | https://github.com/tokio-rs/bytes |
 | camino | 1.2.6 | MIT OR Apache-2.0 | https://github.com/camino-rs/camino |
-| cargo-platform | 0.1.9 | MIT OR Apache-2.0 | https://github.com/rust-lang/cargo |
-| cargo_metadata | 0.19.2 | MIT | https://github.com/oli-obk/cargo_metadata |
+| cargo-platform | 0.3.3 | MIT OR Apache-2.0 | https://github.com/rust-lang/cargo |
+| cargo_metadata | 0.23.1 | MIT | https://github.com/oli-obk/cargo_metadata |
 | cargo_toml | 1.0.1 | Apache-2.0 OR MIT | https://gitlab.com/lib.rs/cargo_toml |
-| cc | 1.11.2 | MIT OR Apache-2.0 | https://github.com/rust-lang/cc-rs |
+| cc | 1.15.0 | MIT OR Apache-2.0 | https://github.com/rust-lang/cc-rs |
 | cfb | 0.14.0 | MIT | https://github.com/mdsteele/rust-cfb |
 | cfg-if | 1.0.5 | MIT OR Apache-2.0 | https://github.com/rust-lang/cfg-if |
-| chrono | 0.4.45 | MIT OR Apache-2.0 | https://github.com/chronotope/chrono |
 | const-oid | 0.10.3 | Apache-2.0 OR MIT | https://github.com/RustCrypto/formats |
-| cookie | 0.18.3 | MIT OR Apache-2.0 | https://github.com/SergioBenitez/cookie-rs |
-| cpufeatures | 0.3.1 | MIT OR Apache-2.0 | https://github.com/RustCrypto/utils |
-| crc32fast | 1.5.5 | MIT OR Apache-2.0 | https://github.com/srijs/rust-crc32fast |
+| cookie | 0.18.4 | MIT OR Apache-2.0 | https://github.com/SergioBenitez/cookie-rs |
+| cpufeatures | 0.3.2 | MIT OR Apache-2.0 | https://github.com/RustCrypto/utils |
+| crc32fast | 1.5.6 | MIT OR Apache-2.0 | https://github.com/srijs/rust-crc32fast |
 | crossbeam-channel | 0.5.17 | MIT OR Apache-2.0 | https://github.com/crossbeam-rs/crossbeam |
 | crossbeam-utils | 0.8.23 | MIT OR Apache-2.0 | https://github.com/crossbeam-rs/crossbeam |
 | crypto-common | 0.2.2 | MIT OR Apache-2.0 | https://github.com/RustCrypto/traits |
-| cssparser | 0.37.0 | MPL-2.0 | https://github.com/servo/rust-cssparser |
+| cssparser | 0.38.0 | MPL-2.0 | https://github.com/servo/rust-cssparser |
 | cssparser-macros | 0.7.1 | MPL-2.0 | https://github.com/servo/rust-cssparser |
-| ctor | 1.0.14 | Apache-2.0 OR MIT | https://github.com/mmastrac/linktime |
+| ctor | 1.0.15 | Apache-2.0 OR MIT | https://github.com/mmastrac/linktime |
 | darling | 0.24.1 | MIT | https://github.com/TedDriggs/darling |
 | darling_core | 0.24.1 | MIT | https://github.com/TedDriggs/darling |
 | darling_macro | 0.24.1 | MIT | https://github.com/TedDriggs/darling |
@@ -182,7 +179,7 @@ The installer also contains Microsoft's Edge WebView2 Runtime bootstrapper, whic
 | dirs | 7.0.0 | MIT OR Apache-2.0 | https://codeberg.org/dirs/dirs-rs |
 | dirs-sys | 0.5.0 | MIT OR Apache-2.0 | https://github.com/dirs-dev/dirs-sys-rs |
 | displaydoc | 0.2.7 | MIT OR Apache-2.0 | https://github.com/yaahc/displaydoc |
-| dom_query | 0.28.0 | MIT | https://github.com/niklak/dom_query |
+| dom_query | 0.30.1 | MIT | https://github.com/niklak/dom_query |
 | dpi | 0.1.2 | Apache-2.0 AND MIT | https://github.com/rust-windowing/winit |
 | dtoa | 1.0.11 | MIT OR Apache-2.0 | https://github.com/dtolnay/dtoa |
 | dtoa-short | 0.3.5 | MPL-2.0 | https://github.com/upsuper/dtoa-short |
@@ -190,24 +187,22 @@ The installer also contains Microsoft's Edge WebView2 Runtime bootstrapper, whic
 | dyn-clone | 1.0.20 | MIT OR Apache-2.0 | https://github.com/dtolnay/dyn-clone |
 | embed-resource | 3.0.12 | MIT | https://github.com/nabijaczleweli/rust-embed-resource |
 | equivalent | 1.0.3 | Apache-2.0 OR MIT | https://github.com/indexmap-rs/equivalent |
-| erased-serde | 0.4.11 | MIT OR Apache-2.0 | https://github.com/dtolnay/erased-serde |
+| erased-serde | 0.4.12 | MIT OR Apache-2.0 | https://github.com/dtolnay/erased-serde |
 | fastrand | 2.5.0 | Apache-2.0 OR MIT | https://github.com/smol-rs/fastrand |
 | fdeflate | 0.3.7 | MIT OR Apache-2.0 | https://github.com/image-rs/fdeflate |
-| find-msvc-tools | 0.1.15 | MIT OR Apache-2.0 | https://github.com/rust-lang/cc-rs |
+| find-msvc-tools | 0.1.18 | MIT OR Apache-2.0 | https://github.com/rust-lang/cc-rs |
 | flate2 | 1.1.11 | MIT OR Apache-2.0 | https://github.com/rust-lang/flate2-rs |
 | fnv | 1.0.7 | Apache-2.0 / MIT | https://github.com/servo/rust-fnv |
 | foldhash | 0.2.0 | Zlib | https://github.com/orlp/foldhash |
-| form_urlencoded | 1.2.2 | MIT OR Apache-2.0 | https://github.com/servo/rust-url |
+| form_urlencoded | 1.2.3 | MIT OR Apache-2.0 | https://github.com/servo/rust-url |
 | getrandom | 0.3.4 | MIT OR Apache-2.0 | https://github.com/rust-random/getrandom |
-| getrandom | 0.4.3 | MIT OR Apache-2.0 | https://github.com/rust-random/getrandom |
+| getrandom | 0.4.4 | MIT OR Apache-2.0 | https://github.com/rust-random/getrandom |
 | glob | 0.3.4 | MIT OR Apache-2.0 | https://github.com/rust-lang/glob |
-| hashbrown | 0.12.3 | MIT OR Apache-2.0 | https://github.com/rust-lang/hashbrown |
-| hashbrown | 0.17.1 | MIT OR Apache-2.0 | https://github.com/rust-lang/hashbrown |
+| hashbrown | 0.17.2 | MIT OR Apache-2.0 | https://github.com/rust-lang/hashbrown |
 | heck | 0.5.0 | MIT OR Apache-2.0 | https://github.com/withoutboats/heck |
-| hex | 0.4.3 | MIT OR Apache-2.0 | https://github.com/KokaKiwi/rust-hex |
-| html5ever | 0.39.0 | MIT OR Apache-2.0 | https://github.com/servo/html5ever |
-| http | 1.5.0 | MIT OR Apache-2.0 | https://github.com/hyperium/http |
-| hybrid-array | 0.4.15 | MIT OR Apache-2.0 | https://github.com/RustCrypto/hybrid-array |
+| html5ever | 0.40.1 | MIT OR Apache-2.0 | https://github.com/servo/html5ever |
+| http | 1.6.0 | MIT OR Apache-2.0 | https://github.com/hyperium/http |
+| hybrid-array | 0.4.16 | MIT OR Apache-2.0 | https://github.com/RustCrypto/hybrid-array |
 | ico | 0.6.0 | MIT | https://github.com/mdsteele/rust-ico |
 | icu_collections | 2.4.0 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
 | icu_locale_core | 2.4.0 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
@@ -219,47 +214,36 @@ The installer also contains Microsoft's Edge WebView2 Runtime bootstrapper, whic
 | ident_case | 1.0.1 | MIT/Apache-2.0 | https://github.com/TedDriggs/ident_case |
 | idna | 1.1.0 | MIT OR Apache-2.0 | https://github.com/servo/rust-url/ |
 | idna_adapter | 1.2.2 | Apache-2.0 OR MIT | https://github.com/hsivonen/idna_adapter |
-| indexmap | 1.9.3 | Apache-2.0 OR MIT | https://github.com/bluss/indexmap |
-| indexmap | 2.14.2 | Apache-2.0 OR MIT | https://github.com/indexmap-rs/indexmap |
+| indexmap | 2.15.0 | Apache-2.0 OR MIT | https://github.com/indexmap-rs/indexmap |
 | infer | 0.22.0 | MIT | https://github.com/bojand/infer |
 | itoa | 1.0.19 | MIT OR Apache-2.0 | https://github.com/dtolnay/itoa |
-| jiff | 0.2.46 | Unlicense OR MIT | https://github.com/BurntSushi/jiff |
-| jiff | 1.0.1 | Unlicense OR MIT | https://github.com/BurntSushi/jiff |
-| jiff-core | 0.1.8 | Unlicense OR MIT | https://github.com/BurntSushi/jiff |
-| jiff-core | 1.0.1 | Unlicense OR MIT | https://github.com/BurntSushi/jiff |
-| jiff-tzdb | 0.1.10 | Unlicense OR MIT | https://github.com/BurntSushi/jiff |
-| jiff-tzdb | 1.0.0 | Unlicense OR MIT | https://github.com/BurntSushi/jiff |
-| jiff-tzdb-platform | 0.1.3 | Unlicense OR MIT | https://github.com/BurntSushi/jiff |
-| jiff-tzdb-platform | 1.0.0 | Unlicense OR MIT | https://github.com/BurntSushi/jiff |
-| json-patch | 4.2.0 | MIT/Apache-2.0 | https://github.com/idubrov/json-patch |
-| jsonptr | 0.7.1 | MIT OR Apache-2.0 | https://github.com/chanced/jsonptr |
+| json-patch | 5.0.0 | MIT/Apache-2.0 | https://github.com/idubrov/json-patch |
+| jsonptr | 0.8.2 | MIT OR Apache-2.0 | https://github.com/chanced/jsonptr |
 | keyboard-types | 0.8.3 | MIT OR Apache-2.0 | https://github.com/rust-windowing/keyboard-types |
-| libc | 0.2.191 | MIT OR Apache-2.0 | https://github.com/rust-lang/libc |
+| libc | 0.2.192 | MIT OR Apache-2.0 | https://github.com/rust-lang/libc |
 | litemap | 0.8.3 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
 | lock_api | 0.4.14 | MIT OR Apache-2.0 | https://github.com/Amanieu/parking_lot |
 | log | 0.4.35 | MIT OR Apache-2.0 | https://github.com/rust-lang/log |
-| markup5ever | 0.39.0 | MIT OR Apache-2.0 | https://github.com/servo/html5ever |
-| memchr | 2.8.3 | Unlicense OR MIT | https://github.com/BurntSushi/memchr |
+| markup5ever | 0.40.0 | MIT OR Apache-2.0 | https://github.com/servo/html5ever |
+| memchr | 2.8.4 | Unlicense OR MIT | https://github.com/BurntSushi/memchr |
 | mime | 0.3.18 | MIT OR Apache-2.0 | https://github.com/hyperium/mime |
 | miniz_oxide | 0.8.9 | MIT OR Zlib OR Apache-2.0 | https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide |
 | miniz_oxide | 0.9.1 | MIT OR Zlib OR Apache-2.0 | https://github.com/Frommi/miniz_oxide/tree/master/miniz_oxide |
-| mio | 1.2.5 | MIT | https://github.com/tokio-rs/mio |
-| muda | 0.20.0 | Apache-2.0 OR MIT | https://github.com/tauri-apps/muda |
+| mio | 1.2.6 | MIT | https://github.com/tokio-rs/mio |
+| muda | 0.22.3 | Apache-2.0 OR MIT | https://github.com/tauri-apps/muda |
 | new_debug_unreachable | 1.0.6 | MIT | https://github.com/mbrubeck/rust-debug-unreachable |
 | num-conv | 0.2.2 | MIT OR Apache-2.0 | https://github.com/jhpratt/num-conv |
-| num-traits | 0.2.19 | MIT OR Apache-2.0 | https://github.com/rust-num/num-traits |
-| once_cell | 1.21.4 | MIT OR Apache-2.0 | https://github.com/matklad/once_cell |
 | option-ext | 0.2.0 | MPL-2.0 | https://github.com/soc/option-ext.git |
 | parking_lot | 0.12.5 | MIT OR Apache-2.0 | https://github.com/Amanieu/parking_lot |
 | parking_lot_core | 0.9.12 | MIT OR Apache-2.0 | https://github.com/Amanieu/parking_lot |
 | percent-encoding | 2.3.2 | MIT OR Apache-2.0 | https://github.com/servo/rust-url/ |
-| phf | 0.13.1 | MIT | https://github.com/rust-phf/rust-phf |
-| phf_codegen | 0.13.1 | MIT | https://github.com/rust-phf/rust-phf |
-| phf_generator | 0.13.1 | MIT | https://github.com/rust-phf/rust-phf |
-| phf_macros | 0.13.1 | MIT | https://github.com/rust-phf/rust-phf |
-| phf_shared | 0.13.1 | MIT | https://github.com/rust-phf/rust-phf |
-| pin-project-lite | 0.2.18 | Apache-2.0 OR MIT | https://github.com/taiki-e/pin-project-lite |
-| plist | 1.10.4 | MIT | https://github.com/ebarnard/rust-plist/ |
+| phf | 0.14.0 | MIT | https://github.com/rust-phf/rust-phf |
+| phf_codegen | 0.14.0 | MIT | https://github.com/rust-phf/rust-phf |
+| phf_generator | 0.14.0 | MIT | https://github.com/rust-phf/rust-phf |
+| phf_macros | 0.14.0 | MIT | https://github.com/rust-phf/rust-phf |
+| phf_shared | 0.14.0 | MIT | https://github.com/rust-phf/rust-phf |
+| pin-project-lite | 0.2.19 | Apache-2.0 OR MIT | https://github.com/taiki-e/pin-project-lite |
+| plist | 1.11.0 | MIT | https://github.com/ebarnard/rust-plist/ |
 | png | 0.18.1 | MIT OR Apache-2.0 | https://github.com/image-rs/image-png |
 | potential_utf | 0.1.6 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
 | powerfmt | 0.2.1 | MIT OR Apache-2.0 | https://github.com/jhpratt/powerfmt |
@@ -268,57 +252,52 @@ The installer also contains Microsoft's Edge WebView2 Runtime bootstrapper, whic
 | quick-xml | 0.42.0 | MIT | https://github.com/tafia/quick-xml |
 | quote | 1.0.47 | MIT OR Apache-2.0 | https://github.com/dtolnay/quote |
 | raw-window-handle | 0.6.2 | MIT OR Apache-2.0 OR Zlib | https://github.com/rust-windowing/raw-window-handle |
-| ref-cast | 1.0.27 | MIT OR Apache-2.0 | https://github.com/dtolnay/ref-cast |
-| ref-cast-impl | 1.0.27 | MIT OR Apache-2.0 | https://github.com/dtolnay/ref-cast |
 | regex | 1.13.2 | MIT OR Apache-2.0 | https://github.com/rust-lang/regex |
 | regex-automata | 0.4.19 | MIT OR Apache-2.0 | https://github.com/rust-lang/regex |
 | regex-syntax | 0.8.12 | MIT OR Apache-2.0 | https://github.com/rust-lang/regex |
-| rustc-hash | 2.1.3 | Apache-2.0 OR MIT | https://github.com/rust-lang/rustc-hash |
+| rustc-hash | 2.1.5 | Apache-2.0 OR MIT | https://github.com/rust-lang/rustc-hash |
 | rustc_version | 0.4.1 | MIT OR Apache-2.0 | https://github.com/djc/rustc-version-rs |
 | same-file | 1.0.6 | Unlicense/MIT | https://github.com/BurntSushi/same-file |
 | schemars | 0.8.22 | MIT | https://github.com/GREsau/schemars |
-| schemars | 0.9.0 | MIT | https://github.com/GREsau/schemars |
-| schemars | 1.2.3 | MIT | https://github.com/GREsau/schemars |
 | schemars_derive | 0.8.22 | MIT | https://github.com/GREsau/schemars |
 | scopeguard | 1.2.0 | MIT OR Apache-2.0 | https://github.com/bluss/scopeguard |
-| selectors | 0.38.0 | MPL-2.0 | https://github.com/servo/stylo |
+| selectors | 0.41.0 | MPL-2.0 | https://github.com/servo/stylo |
 | semver | 1.0.28 | MIT OR Apache-2.0 | https://github.com/dtolnay/semver |
-| serde | 1.0.229 | MIT OR Apache-2.0 | https://github.com/serde-rs/serde |
+| serde | 1.0.230 | MIT OR Apache-2.0 | https://github.com/serde-rs/serde |
 | serde-untagged | 0.1.9 | MIT OR Apache-2.0 | https://github.com/dtolnay/serde-untagged |
-| serde_core | 1.0.229 | MIT OR Apache-2.0 | https://github.com/serde-rs/serde |
-| serde_derive | 1.0.229 | MIT OR Apache-2.0 | https://github.com/serde-rs/serde |
+| serde_core | 1.0.230 | MIT OR Apache-2.0 | https://github.com/serde-rs/serde |
+| serde_derive | 1.0.230 | MIT OR Apache-2.0 | https://github.com/serde-rs/serde |
 | serde_derive_internals | 0.29.1 | MIT OR Apache-2.0 | https://github.com/serde-rs/serde |
-| serde_json | 1.0.154 | MIT OR Apache-2.0 | https://github.com/serde-rs/json |
+| serde_json | 1.0.157 | MIT OR Apache-2.0 | https://github.com/serde-rs/json |
 | serde_repr | 0.1.21 | MIT OR Apache-2.0 | https://github.com/dtolnay/serde-repr |
 | serde_spanned | 1.1.3 | MIT OR Apache-2.0 | https://github.com/toml-rs/toml |
 | serde_with | 3.25.0 | MIT OR Apache-2.0 | https://github.com/jonasbb/serde_with/ |
 | serde_with_macros | 3.25.0 | MIT OR Apache-2.0 | https://github.com/jonasbb/serde_with/ |
 | serialize-to-javascript | 0.1.2 | MIT OR Apache-2.0 | https://github.com/chippers/serialize-to-javascript |
 | serialize-to-javascript-impl | 0.1.2 | MIT OR Apache-2.0 | https://github.com/chippers/serialize-to-javascript |
-| servo_arc | 0.4.3 | MIT OR Apache-2.0 | https://github.com/servo/stylo |
-| sha2 | 0.11.1 | MIT OR Apache-2.0 | https://github.com/RustCrypto/hashes |
+| servo_arc | 0.5.0 | MIT OR Apache-2.0 | https://github.com/servo/stylo |
+| sha2 | 0.11.3 | MIT OR Apache-2.0 | https://github.com/RustCrypto/hashes |
 | shlex | 2.0.1 | MIT OR Apache-2.0 | https://github.com/comex/rust-shlex |
 | simd-adler32 | 0.3.10 | MIT | https://github.com/mcountryman/simd-adler32 |
-| siphasher | 1.0.4 | MIT OR Apache-2.0 | https://github.com/jedisct1/rust-siphash |
-| smallvec | 1.16.6 | MIT OR Apache-2.0 | https://github.com/smallvec/smallvec |
-| socket2 | 0.6.5 | MIT OR Apache-2.0 | https://github.com/rust-lang/socket2 |
-| softbuffer | 0.4.8 | MIT OR Apache-2.0 | https://github.com/rust-windowing/softbuffer |
+| siphasher | 1.0.5 | MIT OR Apache-2.0 | https://github.com/jedisct1/rust-siphash |
+| smallvec | 1.16.7 | MIT OR Apache-2.0 | https://github.com/smallvec/smallvec |
+| socket2 | 0.6.7 | MIT OR Apache-2.0 | https://github.com/rust-lang/socket2 |
 | stable_deref_trait | 1.2.1 | MIT OR Apache-2.0 | https://github.com/storyyeller/stable_deref_trait |
 | static_vcruntime | 3.0.0 | MIT OR Apache-2.0 OR Zlib | https://github.com/ChrisDenton/static_vcruntime |
-| string_cache | 0.9.0 | MIT OR Apache-2.0 | https://github.com/servo/string-cache |
-| string_cache_codegen | 0.6.1 | MIT OR Apache-2.0 | https://github.com/servo/string-cache |
+| string_cache | 0.11.0 | MIT OR Apache-2.0 | https://github.com/servo/string-cache |
+| string_cache_codegen | 0.11.2 | MIT OR Apache-2.0 | https://github.com/servo/string-cache |
 | strsim | 0.11.1 | MIT | https://github.com/rapidfuzz/strsim-rs |
 | syn | 2.0.119 | MIT OR Apache-2.0 | https://github.com/dtolnay/syn |
 | syn | 3.0.10 | MIT OR Apache-2.0 | https://github.com/dtolnay/syn |
 | synstructure | 0.14.0 | MIT | https://github.com/mystor/synstructure |
-| tao | 0.37.3 | Apache-2.0 | https://github.com/tauri-apps/tao |
-| tauri | 2.12.7 | Apache-2.0 OR MIT | https://github.com/tauri-apps/tauri |
-| tauri-build | 2.7.6 | Apache-2.0 OR MIT | https://github.com/tauri-apps/tauri |
-| tauri-codegen | 2.7.6 | Apache-2.0 OR MIT | https://github.com/tauri-apps/tauri |
-| tauri-macros | 2.7.6 | Apache-2.0 OR MIT | https://github.com/tauri-apps/tauri |
-| tauri-runtime | 2.12.4 | Apache-2.0 OR MIT | https://github.com/tauri-apps/tauri |
-| tauri-runtime-wry | 2.12.5 | Apache-2.0 OR MIT | https://github.com/tauri-apps/tauri |
-| tauri-utils | 2.10.4 | Apache-2.0 OR MIT | https://github.com/tauri-apps/tauri |
+| tao | 0.38.0 | Apache-2.0 | https://github.com/tauri-apps/tao |
+| tauri | 2.13.1 | Apache-2.0 OR MIT | https://github.com/tauri-apps/tauri |
+| tauri-build | 2.8.1 | Apache-2.0 OR MIT | https://github.com/tauri-apps/tauri |
+| tauri-codegen | 2.8.1 | Apache-2.0 OR MIT | https://github.com/tauri-apps/tauri |
+| tauri-macros | 2.8.1 | Apache-2.0 OR MIT | https://github.com/tauri-apps/tauri |
+| tauri-runtime | 2.13.1 | Apache-2.0 OR MIT | https://github.com/tauri-apps/tauri |
+| tauri-runtime-wry | 2.14.0 | Apache-2.0 OR MIT | https://github.com/tauri-apps/tauri |
+| tauri-utils | 2.11.1 | Apache-2.0 OR MIT | https://github.com/tauri-apps/tauri |
 | tauri-winres | 0.3.7 | MIT | https://github.com/tauri-apps/winres |
 | tendril | 0.5.1 | MIT OR Apache-2.0 | https://github.com/servo/html5ever |
 | thiserror | 2.0.21 | MIT OR Apache-2.0 | https://github.com/dtolnay/thiserror |
@@ -327,20 +306,17 @@ The installer also contains Microsoft's Edge WebView2 Runtime bootstrapper, whic
 | time-core | 0.1.9 | MIT OR Apache-2.0 | https://github.com/time-rs/time |
 | time-macros | 0.2.32 | MIT OR Apache-2.0 | https://github.com/time-rs/time |
 | tinystr | 0.8.5 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
-| tinyvec | 1.13.3 | Zlib OR Apache-2.0 OR MIT | https://github.com/Lokathor/tinyvec |
-| tokio | 1.54.1 | MIT | https://github.com/tokio-rs/tokio |
-| toml | 1.2.1+spec-1.1.0 | MIT OR Apache-2.0 | https://github.com/toml-rs/toml |
+| tokio | 1.55.0 | MIT | https://github.com/tokio-rs/tokio |
+| toml | 1.2.3+spec-1.1.0 | MIT OR Apache-2.0 | https://github.com/toml-rs/toml |
 | toml_datetime | 1.1.3+spec-1.1.0 | MIT OR Apache-2.0 | https://github.com/toml-rs/toml |
-| toml_parser | 1.1.5+spec-1.1.0 | MIT OR Apache-2.0 | https://github.com/toml-rs/toml |
+| toml_parser | 1.1.7+spec-1.1.0 | MIT OR Apache-2.0 | https://github.com/toml-rs/toml |
 | toml_writer | 1.2.0+spec-1.1.0 | MIT OR Apache-2.0 | https://github.com/toml-rs/toml |
-| tracing | 0.1.44 | MIT | https://github.com/tokio-rs/tracing |
-| tracing-core | 0.1.36 | MIT | https://github.com/tokio-rs/tracing |
-| tray-icon | 0.25.1 | MIT OR Apache-2.0 | https://github.com/tauri-apps/tray-icon |
+| tray-icon | 0.27.0 | MIT OR Apache-2.0 | https://github.com/tauri-apps/tray-icon |
 | typeid | 1.0.3 | MIT OR Apache-2.0 | https://github.com/dtolnay/typeid |
 | typenum | 1.20.1 | MIT OR Apache-2.0 | https://github.com/paholg/typenum |
 | unicode-ident | 1.0.27 | (MIT OR Apache-2.0) AND Unicode-3.0 | https://github.com/dtolnay/unicode-ident |
-| unicode-segmentation | 1.13.3 | MIT OR Apache-2.0 | https://github.com/unicode-rs/unicode-segmentation |
-| url | 2.5.8 | MIT OR Apache-2.0 | https://github.com/servo/rust-url |
+| unicode-segmentation | 1.14.0 | MIT OR Apache-2.0 | https://github.com/unicode-rs/unicode-segmentation |
+| url | 2.5.9 | MIT OR Apache-2.0 | https://github.com/servo/rust-url |
 | urlpattern | 0.6.0 | MIT | https://github.com/denoland/rust-urlpattern |
 | utf8_iter | 1.1.0 | Apache-2.0 OR MIT | https://github.com/hsivonen/utf8_iter |
 | utf_types | 1.0.0 | Apache-2.0 OR MIT | https://github.com/hsivonen/utf_types |
@@ -348,9 +324,9 @@ The installer also contains Microsoft's Edge WebView2 Runtime bootstrapper, whic
 | version_check | 0.9.5 | MIT/Apache-2.0 | https://github.com/SergioBenitez/version_check |
 | vswhom | 0.1.0 | MIT | https://github.com/nabijaczleweli/vswhom.rs |
 | vswhom-sys | 0.1.3 | MIT | https://github.com/nabijaczleweli/vswhom-sys.rs |
-| walkdir | 2.5.0 | Unlicense/MIT | https://github.com/BurntSushi/walkdir |
+| walkdir | 2.5.1 | Unlicense/MIT | https://github.com/BurntSushi/walkdir |
 | web-time | 1.1.0 | MIT OR Apache-2.0 | https://github.com/daxpedda/web-time |
-| web_atoms | 0.2.6 | MIT OR Apache-2.0 | https://github.com/servo/html5ever |
+| web_atoms | 0.3.0 | MIT OR Apache-2.0 | https://github.com/servo/html5ever |
 | webview2-com | 0.39.1 | MIT | https://github.com/wravery/webview2-rs |
 | webview2-com-macros | 0.8.1 | MIT | https://github.com/wravery/webview2-rs |
 | webview2-com-sys | 0.39.1 | MIT | https://github.com/wravery/webview2-rs |
@@ -362,17 +338,19 @@ The installer also contains Microsoft's Edge WebView2 Runtime bootstrapper, whic
 | windows-future | 0.3.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | windows-implement | 0.60.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | windows-interface | 0.59.3 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
+| windows-link | 0.101.0 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | windows-link | 0.2.1 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | windows-numerics | 0.3.1 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | windows-result | 0.4.1 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | windows-strings | 0.5.1 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
+| windows-sys | 0.101.0 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | windows-sys | 0.61.2 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | windows-threading | 0.2.1 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | windows-version | 0.1.7 | MIT OR Apache-2.0 | https://github.com/microsoft/windows-rs |
 | winnow | 1.0.5 | MIT | https://github.com/winnow-rs/winnow |
 | winreg | 0.56.0 | MIT | https://github.com/gentoo90/winreg-rs |
 | writeable | 0.6.4 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
-| wry | 0.57.3 | Apache-2.0 OR MIT | https://github.com/tauri-apps/wry |
+| wry | 0.58.2 | Apache-2.0 OR MIT | https://github.com/tauri-apps/wry |
 | yoke | 0.8.4 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
 | yoke-derive | 0.8.4 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
 | zerofrom | 0.1.8 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
@@ -380,10 +358,10 @@ The installer also contains Microsoft's Edge WebView2 Runtime bootstrapper, whic
 | zerotrie | 0.2.5 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
 | zerovec | 0.11.9 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
 | zerovec-derive | 0.11.7 | Unicode-3.0 | https://github.com/unicode-org/icu4x |
-| zlib-rs | 0.6.8 | Zlib | https://github.com/trifectatechfoundation/zlib-rs |
+| zlib-rs | 0.6.10 | Zlib | https://github.com/trifectatechfoundation/zlib-rs |
 | zmij | 1.0.23 | MIT | https://github.com/dtolnay/zmij |
 
-244 crates.
+222 crates.
 
 ### Copyright notices
 
@@ -405,23 +383,19 @@ Each crate is used under the licence named after its notice (where several are o
 
     Copyright Daniel Reiter Horn
 
-**anyhow 1.0.104** (MIT)
+**anyhow 1.0.105** (MIT)
 
     Copyright David Tolnay
-
-**autocfg 1.5.1** (MIT)
-
-    Copyright (c) 2018 Josh Stone
 
 **base64 0.23.1** (MIT)
 
     Copyright (c) 2025 Alice Maz, Marshall Pierce
 
-**bit-set 0.8.0** (MIT)
+**bit-set 0.11.1** (MIT)
 
     Copyright (c) 2023 The Rust Project Developers
 
-**bit-vec 0.8.0** (MIT)
+**bit-vec 0.10.2** (MIT)
 
     Copyright (c) 2023 The Rust Project Developers
 
@@ -429,24 +403,20 @@ Each crate is used under the licence named after its notice (where several are o
 
     Copyright (c) 2014 The Rust Project Developers
 
-**block-buffer 0.12.1** (MIT)
+**block-buffer 0.12.3** (MIT)
 
     Copyright (c) 2018-2025 The RustCrypto Project Developers
 
-**brotli 9.1.3** (BSD-3-Clause AND MIT)
+**brotli 9.1.6** (BSD-3-Clause AND MIT)
 
     Copyright (c) 2016 Dropbox, Inc.
     Copyright (c) 2009, 2010, 2013-2016 by the Brotli Authors.
 
-**brotli-decompressor 6.3.2** (MIT)
+**brotli-decompressor 6.4.2** (MIT)
 
     Copyright (c) 2016 Dropbox, Inc.
 
-**bs58 0.5.1** (MIT)
-
-    Copyright (c) 2016 The roaring-rs developers.
-
-**byteorder 1.5.0** (MIT)
+**byteorder 1.5.1** (MIT)
 
     Copyright (c) 2015 Andrew Gallant
 
@@ -458,11 +428,11 @@ Each crate is used under the licence named after its notice (where several are o
 
     Copyright Without Boats, Ashley Williams, Steve Klabnik, Rain
 
-**cargo-platform 0.1.9** (MIT)
+**cargo-platform 0.3.3** (MIT)
 
     Copyright the cargo-platform developers
 
-**cargo_metadata 0.19.2** (MIT)
+**cargo_metadata 0.23.1** (MIT)
 
     Copyright Oliver Schneider
 
@@ -470,7 +440,7 @@ Each crate is used under the licence named after its notice (where several are o
 
     Copyright Kornel
 
-**cc 1.11.2** (MIT)
+**cc 1.15.0** (MIT)
 
     Copyright (c) 2014 Alex Crichton
 
@@ -482,26 +452,22 @@ Each crate is used under the licence named after its notice (where several are o
 
     Copyright (c) 2014 Alex Crichton
 
-**chrono 0.4.45** (MIT)
-
-    Copyright (c) 2014, Kang Seonghoon.
-
 **const-oid 0.10.3** (MIT)
 
     Copyright (c) 2020-2026 The RustCrypto Project Developers
 
-**cookie 0.18.3** (MIT)
+**cookie 0.18.4** (MIT)
 
     Copyright 2017 Sergio Benitez
     Copyright 2014 Alex Chricton
     Copyright (c) 2017 Sergio Benitez
     Copyright (c) 2014 Alex Crichton
 
-**cpufeatures 0.3.1** (MIT)
+**cpufeatures 0.3.2** (MIT)
 
     Copyright (c) 2020-2026 The RustCrypto Project Developers
 
-**crc32fast 1.5.5** (MIT)
+**crc32fast 1.5.6** (MIT)
 
     Copyright (c) 2018 Sam Rijs, Alex Crichton and contributors
 
@@ -518,7 +484,7 @@ Each crate is used under the licence named after its notice (where several are o
 
     Copyright (c) 2021-2026 RustCrypto Developers
 
-**cssparser 0.37.0** (MPL-2.0)
+**cssparser 0.38.0** (MPL-2.0)
 
     Copyright Simon Sapin
 
@@ -526,7 +492,7 @@ Each crate is used under the licence named after its notice (where several are o
 
     Copyright Simon Sapin
 
-**ctor 1.0.14** (MIT)
+**ctor 1.0.15** (MIT)
 
     Copyright Matt Mastracci
 
@@ -572,7 +538,7 @@ Each crate is used under the licence named after its notice (where several are o
 
     Copyright Jane Lusby
 
-**dom_query 0.28.0** (MIT)
+**dom_query 0.30.1** (MIT)
 
     Copyright (c) 2023 Mykola Humanov
 
@@ -612,7 +578,7 @@ Each crate is used under the licence named after its notice (where several are o
 
     Copyright (c) 2016--2023
 
-**erased-serde 0.4.11** (MIT)
+**erased-serde 0.4.12** (MIT)
 
     Copyright David Tolnay
 
@@ -624,7 +590,7 @@ Each crate is used under the licence named after its notice (where several are o
 
     Copyright The image-rs Developers
 
-**find-msvc-tools 0.1.15** (MIT)
+**find-msvc-tools 0.1.18** (MIT)
 
     Copyright (c) 2014 Alex Crichton
 
@@ -640,7 +606,7 @@ Each crate is used under the licence named after its notice (where several are o
 
     Copyright (c) 2024 Orson Peters
 
-**form_urlencoded 1.2.2** (MIT)
+**form_urlencoded 1.2.3** (MIT)
 
     Copyright (c) 2013-2016 The rust-url developers
 
@@ -649,7 +615,7 @@ Each crate is used under the licence named after its notice (where several are o
     Copyright (c) 2018-2025 The rust-random Project Developers
     Copyright (c) 2014 The Rust Project Developers
 
-**getrandom 0.4.3** (MIT)
+**getrandom 0.4.4** (MIT)
 
     Copyright (c) 2018-2026 The rust-random Project Developers
     Copyright (c) 2014 The Rust Project Developers
@@ -658,11 +624,7 @@ Each crate is used under the licence named after its notice (where several are o
 
     Copyright (c) 2014 The Rust Project Developers
 
-**hashbrown 0.12.3** (MIT)
-
-    Copyright (c) 2016 Amanieu d'Antras
-
-**hashbrown 0.17.1** (MIT)
+**hashbrown 0.17.2** (MIT)
 
     Copyright (c) 2016 Amanieu d'Antras
 
@@ -670,21 +632,16 @@ Each crate is used under the licence named after its notice (where several are o
 
     Copyright (c) 2015 The Rust Project Developers
 
-**hex 0.4.3** (MIT)
-
-    Copyright (c) 2013-2014 The Rust Project Developers.
-    Copyright (c) 2015-2020 The rust-hex Developers
-
-**html5ever 0.39.0** (MIT)
+**html5ever 0.40.1** (MIT)
 
     Copyright (c) 2014 The html5ever Project Developers
 
-**http 1.5.0** (MIT)
+**http 1.6.0** (MIT)
 
     Copyright 2017 http-rs authors
     Copyright (c) 2017 http-rs authors
 
-**hybrid-array 0.4.15** (MIT)
+**hybrid-array 0.4.16** (MIT)
 
     Copyright (c) 2022-2026 The RustCrypto Project Developers
 
@@ -732,11 +689,7 @@ Each crate is used under the licence named after its notice (where several are o
 
     Copyright (c) The rust-url developers
 
-**indexmap 1.9.3** (MIT)
-
-    Copyright (c) 2016--2017
-
-**indexmap 2.14.2** (MIT)
+**indexmap 2.15.0** (MIT)
 
     Copyright (c) 2016--2017
 
@@ -748,43 +701,11 @@ Each crate is used under the licence named after its notice (where several are o
 
     Copyright David Tolnay
 
-**jiff 0.2.46** (MIT)
-
-    Copyright (c) 2015 Andrew Gallant
-
-**jiff 1.0.1** (MIT)
-
-    Copyright (c) 2015 Andrew Gallant
-
-**jiff-core 0.1.8** (MIT)
-
-    Copyright (c) 2015 Andrew Gallant
-
-**jiff-core 1.0.1** (MIT)
-
-    Copyright (c) 2015 Andrew Gallant
-
-**jiff-tzdb 0.1.10** (MIT)
-
-    Copyright (c) 2015 Andrew Gallant
-
-**jiff-tzdb 1.0.0** (MIT)
-
-    Copyright (c) 2015 Andrew Gallant
-
-**jiff-tzdb-platform 0.1.3** (MIT)
-
-    Copyright (c) 2015 Andrew Gallant
-
-**jiff-tzdb-platform 1.0.0** (MIT)
-
-    Copyright (c) 2015 Andrew Gallant
-
-**json-patch 4.2.0** (MIT)
+**json-patch 5.0.0** (MIT)
 
     Copyright (c) 2017 Ivan Dubrov
 
-**jsonptr 0.7.1** (MIT)
+**jsonptr 0.8.2** (MIT)
 
     Copyright 2024 Chance Dinkins
     Copyright (c) 2022 Chance Dinkins
@@ -793,7 +714,7 @@ Each crate is used under the licence named after its notice (where several are o
 
     Copyright (c) 2017 Pyfisch
 
-**libc 0.2.191** (MIT)
+**libc 0.2.192** (MIT)
 
     Copyright (c) The Rust Project Developers
 
@@ -809,11 +730,11 @@ Each crate is used under the licence named after its notice (where several are o
 
     Copyright (c) 2014 The Rust Project Developers
 
-**markup5ever 0.39.0** (MIT)
+**markup5ever 0.40.0** (MIT)
 
     Copyright (c) 2014 The html5ever Project Developers
 
-**memchr 2.8.3** (MIT)
+**memchr 2.8.4** (MIT)
 
     Copyright (c) 2015 Andrew Gallant
 
@@ -837,11 +758,11 @@ Each crate is used under the licence named after its notice (where several are o
     Copyright (c) 2017-2024 oyvindln
     Copyright (c) 2020 Frommi
 
-**mio 1.2.5** (MIT)
+**mio 1.2.6** (MIT)
 
     Copyright (c) 2014 Carl Lerche and other MIO contributors
 
-**muda 0.20.0** (MIT)
+**muda 0.22.3** (MIT)
 
     Copyright (c) 2022-2022 Tauri Programme within The Commons Conservancy
 
@@ -852,14 +773,6 @@ Each crate is used under the licence named after its notice (where several are o
 **num-conv 0.2.2** (MIT)
 
     Copyright (c) Jacob Pratt
-
-**num-traits 0.2.19** (MIT)
-
-    Copyright (c) 2014 The Rust Project Developers
-
-**once_cell 1.21.4** (MIT)
-
-    Copyright Aleksey Kladov
 
 **option-ext 0.2.0** (MPL-2.0)
 
@@ -877,31 +790,31 @@ Each crate is used under the licence named after its notice (where several are o
 
     Copyright (c) 2013-2025 The rust-url developers
 
-**phf 0.13.1** (MIT)
+**phf 0.14.0** (MIT)
 
     Copyright (c) 2014-2022 Steven Fackler, Yuki Okushi
 
-**phf_codegen 0.13.1** (MIT)
+**phf_codegen 0.14.0** (MIT)
 
     Copyright (c) 2014-2022 Steven Fackler, Yuki Okushi
 
-**phf_generator 0.13.1** (MIT)
+**phf_generator 0.14.0** (MIT)
 
     Copyright (c) 2014-2022 Steven Fackler, Yuki Okushi
 
-**phf_macros 0.13.1** (MIT)
+**phf_macros 0.14.0** (MIT)
 
     Copyright (c) 2014-2022 Steven Fackler, Yuki Okushi
 
-**phf_shared 0.13.1** (MIT)
+**phf_shared 0.14.0** (MIT)
 
     Copyright (c) 2014-2022 Steven Fackler, Yuki Okushi
 
-**pin-project-lite 0.2.18** (MIT)
+**pin-project-lite 0.2.19** (MIT)
 
     Copyright the pin-project-lite developers
 
-**plist 1.10.4** (MIT)
+**plist 1.11.0** (MIT)
 
     Copyright (c) 2015 Edward Barnard
 
@@ -939,14 +852,6 @@ Each crate is used under the licence named after its notice (where several are o
     Copyright (c) 2019 Osspial
     Copyright (c) 2020 Osspial
 
-**ref-cast 1.0.27** (MIT)
-
-    Copyright David Tolnay
-
-**ref-cast-impl 1.0.27** (MIT)
-
-    Copyright David Tolnay
-
 **regex 1.13.2** (MIT)
 
     Copyright (c) 2014 The Rust Project Developers
@@ -959,7 +864,7 @@ Each crate is used under the licence named after its notice (where several are o
 
     Copyright (c) 2014 The Rust Project Developers
 
-**rustc-hash 2.1.3** (MIT)
+**rustc-hash 2.1.5** (MIT)
 
     Copyright The Rust Project Developers
 
@@ -975,14 +880,6 @@ Each crate is used under the licence named after its notice (where several are o
 
     Copyright (c) 2019 Graham Esau
 
-**schemars 0.9.0** (MIT)
-
-    Copyright (c) 2019 Graham Esau
-
-**schemars 1.2.3** (MIT)
-
-    Copyright (c) 2019 Graham Esau
-
 **schemars_derive 0.8.22** (MIT)
 
     Copyright (c) 2019 Graham Esau
@@ -991,7 +888,7 @@ Each crate is used under the licence named after its notice (where several are o
 
     Copyright (c) 2016-2019 Ulrik Sverdrup "bluss" and scopeguard developers
 
-**selectors 0.38.0** (MPL-2.0)
+**selectors 0.41.0** (MPL-2.0)
 
     Copyright The Servo Project Developers
 
@@ -999,7 +896,7 @@ Each crate is used under the licence named after its notice (where several are o
 
     Copyright David Tolnay
 
-**serde 1.0.229** (MIT)
+**serde 1.0.230** (MIT)
 
     Copyright Erick Tryzelaar, David Tolnay
 
@@ -1007,11 +904,11 @@ Each crate is used under the licence named after its notice (where several are o
 
     Copyright David Tolnay
 
-**serde_core 1.0.229** (MIT)
+**serde_core 1.0.230** (MIT)
 
     Copyright Erick Tryzelaar, David Tolnay
 
-**serde_derive 1.0.229** (MIT)
+**serde_derive 1.0.230** (MIT)
 
     Copyright Erick Tryzelaar, David Tolnay
 
@@ -1019,7 +916,7 @@ Each crate is used under the licence named after its notice (where several are o
 
     Copyright Erick Tryzelaar, David Tolnay
 
-**serde_json 1.0.154** (MIT)
+**serde_json 1.0.157** (MIT)
 
     Copyright the serde_json developers
 
@@ -1048,11 +945,11 @@ Each crate is used under the licence named after its notice (where several are o
 
     Copyright (c) 2021 Chip Reed
 
-**servo_arc 0.4.3** (MIT)
+**servo_arc 0.5.0** (MIT)
 
     Copyright The Servo Project Developers
 
-**sha2 0.11.1** (MIT)
+**sha2 0.11.3** (MIT)
 
     Copyright (c) 2016-2026 The RustCrypto Project Developers
     Copyright (c) 2016 Artyom Pavlov
@@ -1068,22 +965,18 @@ Each crate is used under the licence named after its notice (where several are o
 
     Copyright (c) [2021] [Marvin Countryman]
 
-**siphasher 1.0.4** (MIT)
+**siphasher 1.0.5** (MIT)
 
     Copyright 2012-2016 The Rust Project Developers.
     Copyright 2016-2026 Frank Denis.
 
-**smallvec 1.16.6** (MIT)
+**smallvec 1.16.7** (MIT)
 
     Copyright (c) 2018 The Servo Project Developers
 
-**socket2 0.6.5** (MIT)
+**socket2 0.6.7** (MIT)
 
     Copyright (c) 2014 Alex Crichton
-
-**softbuffer 0.4.8** (MIT)
-
-    Copyright 2022 Kirill Chibisov
 
 **stable_deref_trait 1.2.1** (MIT)
 
@@ -1093,11 +986,11 @@ Each crate is used under the licence named after its notice (where several are o
 
     Copyright (c) 2021 Chris Denton.
 
-**string_cache 0.9.0** (MIT)
+**string_cache 0.11.0** (MIT)
 
     Copyright (c) 2012-2013 Mozilla Foundation
 
-**string_cache_codegen 0.6.1** (MIT)
+**string_cache_codegen 0.11.2** (MIT)
 
     Copyright (c) 2012-2013 Mozilla Foundation
 
@@ -1119,35 +1012,35 @@ Each crate is used under the licence named after its notice (where several are o
 
     Copyright 2016 Nika Layzell
 
-**tao 0.37.3** (Apache-2.0)
+**tao 0.38.0** (Apache-2.0)
 
     Copyright Tauri Programme within The Commons Conservancy, The winit contributors
 
-**tauri 2.12.7** (MIT)
+**tauri 2.13.1** (MIT)
 
     Copyright (c) 2017 - Present Tauri Apps Contributors
 
-**tauri-build 2.7.6** (MIT)
+**tauri-build 2.8.1** (MIT)
 
     Copyright (c) 2017 - Present Tauri Apps Contributors
 
-**tauri-codegen 2.7.6** (MIT)
+**tauri-codegen 2.8.1** (MIT)
 
     Copyright (c) 2017 - Present Tauri Apps Contributors
 
-**tauri-macros 2.7.6** (MIT)
+**tauri-macros 2.8.1** (MIT)
 
     Copyright (c) 2017 - Present Tauri Apps Contributors
 
-**tauri-runtime 2.12.4** (MIT)
+**tauri-runtime 2.13.1** (MIT)
 
     Copyright (c) 2017 - Present Tauri Apps Contributors
 
-**tauri-runtime-wry 2.12.5** (MIT)
+**tauri-runtime-wry 2.14.0** (MIT)
 
     Copyright (c) 2017 - Present Tauri Apps Contributors
 
-**tauri-utils 2.10.4** (MIT)
+**tauri-utils 2.11.1** (MIT)
 
     Copyright (c) 2017 - Present Tauri Apps Contributors
 
@@ -1184,15 +1077,11 @@ Each crate is used under the licence named after its notice (where several are o
 
     Copyright © 2020-2024 Unicode, Inc.
 
-**tinyvec 1.13.3** (MIT)
-
-    Copyright (c) 2019 Daniel "Lokathor" Gee.
-
-**tokio 1.54.1** (MIT)
+**tokio 1.55.0** (MIT)
 
     Copyright (c) Tokio Contributors
 
-**toml 1.2.1+spec-1.1.0** (MIT)
+**toml 1.2.3+spec-1.1.0** (MIT)
 
     Copyright Individual contributors
     Copyright (c) Individual contributors
@@ -1202,7 +1091,7 @@ Each crate is used under the licence named after its notice (where several are o
     Copyright Individual contributors
     Copyright (c) Individual contributors
 
-**toml_parser 1.1.5+spec-1.1.0** (MIT)
+**toml_parser 1.1.7+spec-1.1.0** (MIT)
 
     Copyright Individual contributors
     Copyright (c) Individual contributors
@@ -1212,15 +1101,7 @@ Each crate is used under the licence named after its notice (where several are o
     Copyright Individual contributors
     Copyright (c) Individual contributors
 
-**tracing 0.1.44** (MIT)
-
-    Copyright (c) 2019 Tokio Contributors
-
-**tracing-core 0.1.36** (MIT)
-
-    Copyright (c) 2019 Tokio Contributors
-
-**tray-icon 0.25.1** (MIT)
+**tray-icon 0.27.0** (MIT)
 
     Copyright (c) 2022-2022 Tauri Programme within The Commons Conservancy
 
@@ -1237,11 +1118,11 @@ Each crate is used under the licence named after its notice (where several are o
 
     Copyright © 1991-2023 Unicode, Inc.
 
-**unicode-segmentation 1.13.3** (MIT)
+**unicode-segmentation 1.14.0** (MIT)
 
     Copyright (c) 2015 The Rust Project Developers
 
-**url 2.5.8** (MIT)
+**url 2.5.9** (MIT)
 
     Copyright (c) 2013-2025 The rust-url developers
 
@@ -1274,7 +1155,7 @@ Each crate is used under the licence named after its notice (where several are o
 
     Copyright (c) 2019 nabijaczleweli
 
-**walkdir 2.5.0** (MIT)
+**walkdir 2.5.1** (MIT)
 
     Copyright (c) 2015 Andrew Gallant
 
@@ -1283,7 +1164,7 @@ Each crate is used under the licence named after its notice (where several are o
     Copyright 2023 dAxpeDDa
     Copyright (c) 2023 dAxpeDDa
 
-**web_atoms 0.2.6** (MIT)
+**web_atoms 0.3.0** (MIT)
 
     Copyright (c) 2014 The html5ever Project Developers
 
@@ -1331,6 +1212,10 @@ Each crate is used under the licence named after its notice (where several are o
 
     Copyright (c) Microsoft Corporation.
 
+**windows-link 0.101.0** (MIT)
+
+    Copyright (c) Microsoft Corporation.
+
 **windows-link 0.2.1** (MIT)
 
     Copyright (c) Microsoft Corporation.
@@ -1344,6 +1229,10 @@ Each crate is used under the licence named after its notice (where several are o
     Copyright (c) Microsoft Corporation.
 
 **windows-strings 0.5.1** (MIT)
+
+    Copyright (c) Microsoft Corporation.
+
+**windows-sys 0.101.0** (MIT)
 
     Copyright (c) Microsoft Corporation.
 
@@ -1371,7 +1260,7 @@ Each crate is used under the licence named after its notice (where several are o
 
     Copyright © 2020-2024 Unicode, Inc.
 
-**wry 0.57.3** (MIT)
+**wry 0.58.2** (MIT)
 
     Copyright (c) 2020-2023 Ngo Iok Ui & Tauri Programme within The Commons Conservancy
 
@@ -1403,7 +1292,7 @@ Each crate is used under the licence named after its notice (where several are o
 
     Copyright © 2020-2024 Unicode, Inc.
 
-**zlib-rs 0.6.8** (Zlib)
+**zlib-rs 0.6.10** (Zlib)
 
     (C) 2024 Trifecta Tech Foundation
 
@@ -1415,7 +1304,7 @@ Each crate is used under the licence named after its notice (where several are o
 
 These crates use licences that carry their own copyright line, reproduced as published:
 
-Applies to: alloc-no-stdlib 3.0.0, brotli 9.1.3, alloc-stdlib 0.3.0 (published without its own copy; same repository)
+Applies to: alloc-no-stdlib 3.0.0, brotli 9.1.6, alloc-stdlib 0.3.0 (published without its own copy; same repository)
 
 ```
 Copyright (c) 2016 Dropbox, Inc.
@@ -1456,7 +1345,7 @@ the following restrictions:
 3. This notice may not be removed or altered from any source distribution.
 ```
 
-Applies to: zlib-rs 0.6.8
+Applies to: zlib-rs 0.6.10
 
 ```
 (C) 2024 Trifecta Tech Foundation 
