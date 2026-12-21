@@ -5,6 +5,7 @@ package io.github.noelchan127.calculator;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
+import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.HapticFeedbackConstants;
@@ -138,6 +139,17 @@ public class MainActivity extends Activity {
         WindowInsetsControllerCompat bars = WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
         bars.setAppearanceLightStatusBars(!dark);
         bars.setAppearanceLightNavigationBars(!dark);
+    }
+
+    /**
+     * Light/dark switches are handled here instead of restarting the app (the manifest lists uiMode), so the
+     * current calculation and history survive. The WebView doesn't follow the switch by itself, so the page is told.
+     */
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        boolean dark = (newConfig.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        if (web != null) web.evaluateJavascript("window.setSystemDark&&window.setSystemDark(" + dark + ")", null);
     }
 
     @Override
