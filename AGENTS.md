@@ -41,6 +41,7 @@ Read this first, whichever AI tool you are (Claude, Codex, Gemini, etc.). `CLAUD
 
 ## For the next release
 - Tauri updated from 2.12.7 to 2.13.1 (tauri-runtime-wry 2.14.0, CLI 2.13.1), Rust crates refreshed within their versions (433 to 378 in the lock file), `THIRD-PARTY-NOTICES.md` regenerated. Before releasing: re-run the notices script if any dependency changed since, mention the Tauri update in the release notes, and check that the setup exe installs over 1.1.0 keeping settings.
+- The owner wants the release notes to list the version changes, old to new: Tauri 2.12.7 to 2.13.1, tauri-runtime-wry 2.12.5 to 2.14.0, Tauri CLI 2.12.6 to 2.13.1, wry 0.57.3 to 0.58.2, tao 0.37.3 to 0.38.0, plus anything else updated before the release (e.g. merged Dependabot updates). The release notes are written in `.github/workflows/build.yml` ("Create or update the release"), so add this release's section there before changing `VERSION`.
 - Dependabot was added; check its first pull requests (and that the Gradle ones don't fail on compileSdk 35) before the release.
 
 ## Gotchas
