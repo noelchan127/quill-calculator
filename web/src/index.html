@@ -196,7 +196,8 @@ h1{font-size:15px;font-weight:600;margin:0;letter-spacing:.01em}
 .ttitle,#tclose .cl-x{display:none}
 .clist{display:grid;grid-template-columns:auto minmax(0,1fr) minmax(0,auto);gap:0;font-variant-numeric:tabular-nums}
 .clist button{display:contents;cursor:pointer}
-.clist button>span{padding:5px 8px;border-bottom:1px dashed var(--line);text-align:left}
+.clist .crow{display:contents}
+.clist button>span,.clist .crow>span{padding:5px 8px;border-bottom:1px dashed var(--line);text-align:left}
 .clist button:hover>span{background:var(--key-fn)}
 .clist .sym{font-family:var(--math);font-style:italic;font-size:15px}
 .clist .val{text-align:right;overflow-wrap:anywhere}
@@ -261,6 +262,16 @@ h1{font-size:15px;font-weight:600;margin:0;letter-spacing:.01em}
 @media (min-width:900px) and (max-height:820px){
   .k{height:34px}
   .kgrid.num .k{height:38px}
+}
+/* short desktop windows (down to the app's 560px minimum): keys and screen shrink so the bottom row stays visible */
+@media (min-width:900px) and (max-height:699px){
+  .app{min-height:0}
+  .keys{padding:8px;gap:6px}
+  .k{height:clamp(28px,4.8vh,34px)}
+  .kgrid.num .k{height:clamp(28px,5.2vh,38px)}
+  .k .k1{font-size:13px}
+  .k .k2{font-size:8.5px;height:10px;margin-top:0}
+  .screen{min-height:110px}
 }
 
 /* Solve view */
@@ -373,7 +384,7 @@ h1{font-size:15px;font-weight:600;margin:0;letter-spacing:.01em}
 </div>
 
 <div class="tools" id="tools" hidden>
-  <div class="tpanel" role="dialog" aria-label="Menu">
+  <div class="tpanel" role="dialog" aria-modal="true" aria-label="Menu">
     <div class="thead"><div class="ttitle">Menu</div><div class="ttabs" id="ttabs"></div><button class="btn" id="tclose" aria-label="Close" title="Close (Esc)"><span class="cl-t">Close</span><span class="cl-x" aria-hidden="true">✕</span></button></div>
     <div class="tbody" id="tbody"></div>
   </div>
@@ -426,7 +437,7 @@ function ser(row){
   return s;
 }
 
-const NAMES=['asinh','acosh','atanh','asin','acos','atan','sinh','cosh','tanh','sin','cos','tan','sec','csc','cot','sqrt','nroot','logb','log','ln','abs','int','diff','sum','prod','lim','nCr','nPr','Ans','pi','mod','mat','det','trn','inv','tr','identity','floor','ceil','round','sign','ipart','fpart','gcd','lcm','min','max','randint','re','im','arg','conj','Ran#'].sort((a,b)=>b.length-a.length);
+const NAMES=['asinh','acosh','atanh','asin','acos','atan','sinh','cosh','tanh','sin','cos','tan','sec','csc','cot','sqrt','nroot','logb','log','ln','abs','int','diff','sum','prod','lim','nCr','nPr','Ans','pi','mod','mat','det','trn','inv','tr','identity','floor','ceil','round','sign','ipart','fpart','gcd','lcm','min','max','randint','re','im','arg','conj','exp','Ran#'].sort((a,b)=>b.length-a.length);
 function tokenize(s){
   const t=[]; let i=0;
   while(i<s.length){
@@ -605,6 +616,7 @@ const R1=(real,cplx)=>x=>{ x=num(x);
   if(isC(x)) return cplx(x); throw dimErr(); };
 const R0=f=>(...a)=>{ a=a.map(num); return a.every(isN)?f(...a):NaN; };
 const mustM=f=>a=>{ if(!isM(a)) throw dimErr(); return f(a); };
+const noM=f=>a=>{ if(isM(a)) throw dimErr(); return f(a); };
 const F={
   sin:[1,R1(sinR,z=>csin(cmul(z,kAng())))],
   cos:[1,R1(cosR,z=>ccos(cmul(z,kAng())))],
@@ -612,7 +624,9 @@ const F={
   asin:[1,R1(x=>Math.asin(x)/kAng(),z=>cmul(casin(z),1/kAng()))],
   acos:[1,R1(x=>Math.acos(x)/kAng(),z=>cmul(cacos(z),1/kAng()))],
   atan:[1,R1(x=>Math.atan(x)/kAng(),z=>cmul(catan(z),1/kAng()))],
-  sec:[1,R0(x=>1/cosR(x))], csc:[1,R0(x=>1/sinR(x))], cot:[1,R0(x=>cosR(x)/sinR(x))],
+  sec:[1,R1(x=>1/cosR(x),z=>cdiv(1,ccos(cmul(z,kAng()))))], csc:[1,R1(x=>1/sinR(x),z=>cdiv(1,csin(cmul(z,kAng()))))],
+  cot:[1,R1(x=>cosR(x)/sinR(x),z=>{ const w=cmul(z,kAng()); return cdiv(ccos(w),csin(w)); })],
+  exp:[1,R1(Math.exp,cexp)],
   sinh:[1,R1(Math.sinh,csinh)], cosh:[1,R1(Math.cosh,ccosh)], tanh:[1,R1(Math.tanh,z=>cdiv(csinh(z),ccosh(z)))],
   asinh:[1,R1(Math.asinh,casinh)], acosh:[1,R1(Math.acosh,cacosh)], atanh:[1,R1(Math.atanh,catanh)],
   sqrt:[1,R1(Math.sqrt,csqrt)], ln:[1,R1(Math.log,cln)], log:[1,R1(Math.log10,z=>cdiv(cln(z),Math.LN10))],
@@ -626,7 +640,7 @@ const F={
   lcm:[2,R0((a,b)=>Number.isInteger(a)&&Number.isInteger(b)&&a&&b?Math.abs(a*b)/gcd(a,b):NaN)],
   min:[2,R0(Math.min)], max:[2,R0(Math.max)],
   randint:[2,R0((a,b)=>{ if(!Number.isInteger(a)||!Number.isInteger(b)) return NaN; const lo=Math.min(a,b), hi=Math.max(a,b); return lo+Math.floor(Math.random()*(hi-lo+1)); })],
-  re:[1,x=>RE(num(x))], im:[1,x=>IM(num(x))], arg:[1,x=>carg(num(x))/kAng()], conj:[1,x=>cx(RE(num(x)),-IM(num(x)))],
+  re:[1,noM(x=>RE(num(x)))], im:[1,noM(x=>IM(num(x)))], arg:[1,noM(x=>carg(num(x))/kAng())], conj:[1,noM(x=>cx(RE(num(x)),-IM(num(x))))],
   det:[1,mustM(mdet)], inv:[1,mustM(minv)], trn:[1,mustM(a=>({m:a.m[0].map((_,j)=>a.m.map(r=>r[j]))}))],
   tr:[1,mustM(a=>{ if(a.m.length!==a.m[0].length) throw dimErr(); return a.m.reduce((t,r,i)=>t+r[i],0); })],
   identity:[1,R0(n=>{ if(!Number.isInteger(n)||n<1||n>8) throw dimErr(); return ident(n); })],
@@ -925,6 +939,7 @@ const $=s=>document.querySelector(s);
 const el=(tag,cls,txt)=>{ const e=document.createElement(tag); if(cls) e.className=cls; if(txt!=null) e.textContent=txt; return e; };
 const clone=o=>JSON.parse(JSON.stringify(o));
 const FNDISP={asin:'sin<sup>−1</sup>',acos:'cos<sup>−1</sup>',atan:'tan<sup>−1</sup>',asinh:'sinh<sup>−1</sup>',acosh:'cosh<sup>−1</sup>',atanh:'tanh<sup>−1</sup>',trn:'transpose'};
+const VERT={frac:['a','b'],int:['hi','lo'],sum:['hi','lo'],prod:['hi','lo'],mix:['a','b']};
 const FOCUS={int:'a',sum:'a',prod:'a',ddx:'a',lim:'x',root:'n',logb:'b',mix:'w'};
 const OPS=/^([+−×÷=<>≤≥≠∠]|mod)$/;
 let active=null;
@@ -1116,6 +1131,22 @@ class Editor{
       }
     }
     this.changed();
+  }
+  /* Delete key: remove what is just after the cursor; a filled-in box is entered instead, as with Backspace */
+  fwd(){
+    const {row,i}=this.cur; if(i>=row.length) return;
+    const n=row[i], ks=kidsOf(n);
+    if(n.t==='c'||ks.every(k=>!k.length)){ row.splice(i,1); return this.changed(); }
+    this.move(1);
+  }
+  /* Up/Down arrows: between the top and bottom parts of the box the cursor is in (fraction, limits) */
+  vert(d){
+    for(let row=this.cur.row,p=findParent(this.root,row);p;row=p.prow,p=findParent(this.root,row)){
+      const ord=VERT[p.node.t]; if(!ord) continue;
+      const k=ord.indexOf(Object.keys(p.node).find(key=>p.node[key]===row)); if(k<0) continue;
+      const to=p.node[ord[k+d]]; if(!to) return;
+      this.cur={row:to,i:to.length}; return this.render();
+    }
   }
   back(){
     const {row,i}=this.cur;
@@ -1340,11 +1371,19 @@ const NUM=[
 /* a short tap on each key press in the Android app; the app passes it to Android's own keyboard-tap feedback */
 const HAPTIC=typeof window!=='undefined'&&window.AndroidHaptics&&typeof window.AndroidHaptics.tap==='function'?window.AndroidHaptics:null;
 function haptic(){ if(HAPTIC&&S.haptic) try{ HAPTIC.tap(); }catch(e){} }
+/* spoken names for keys whose label is a symbol or picture (screen readers) */
+const KEYNAME={left:'Cursor left',right:'Cursor right',del:'Delete',ac:'All clear',shift:'Second function',mat:'Matrix',
+  's:sum':'Sum','s:prod':'Product','s:int':'Integral','s:ddx':'Derivative',xe:'Switch to E notation',fse:'Number format',sd:'Fraction or decimal',
+  'c:π':'Pi','c:i':'Imaginary unit i','c:∠':'Angle','c:e':'e','s:logb':'Log with base',inv:'Reciprocal','s:lim':'Limit',sq:'Square',cube:'Cube',
+  's:sqrt':'Square root',cbrt:'Cube root','s:pow':'Power','s:root':'Nth root','f:log':'Log base 10',tenpow:'Ten to the power','f:ln':'Natural log',epow:'e to the power',
+  dms:'Degrees minutes seconds','s:frac':'Fraction','s:mix':'Mixed number','c:x':'x','c:y':'y',xm:'Store in M',
+  'c:×':'Times','c:÷':'Divide','c:−':'Minus','c:+':'Plus',neg:'Change sign',exp10:'Times ten to the power',eq:'Equals','c:∞':'Infinity','s:rec':'Recurring decimal'};
 function buildKeys(host,defs){
   defs.forEach(d=>{
     const b=el('button','k'+(d.c?' '+d.c:'')+(d.a2?' has2':'')); b.type='button'; if(d.id) b.id=d.id;
     const lab=t=>(t||'').replace(/▫/g,PH);
     b.innerHTML='<span class="k2">'+lab(d.l2)+'</span><span class="k1">'+lab(d.l)+'</span>';
+    if(KEYNAME[d.a]) b.setAttribute('aria-label',KEYNAME[d.a]+(d.a2&&KEYNAME[d.a2]?' (2nd: '+KEYNAME[d.a2]+')':''));
     b.addEventListener('pointerdown',e=>{ e.preventDefault(); haptic(); });
     b.addEventListener('click',()=>act(shift&&d.a2?d.a2:d.a));
     host.appendChild(b);
@@ -1357,7 +1396,9 @@ document.addEventListener('keydown',e=>{
   if(e.target.matches&&e.target.matches('input,textarea,select')) return;
   if(e.ctrlKey||e.metaKey||e.altKey) return;
   if(!$('#tools').hidden){ if(e.key==='Escape') closeTools(); return; }
-  const k=e.key, ed=active; let done=true;
+  /* with Caps Lock on (and no Shift), capitals are letters being typed, not the memories A–D, M */
+  const caps=e.getModifierState&&e.getModifierState('CapsLock')&&!e.shiftKey;
+  const k=caps&&/^[A-Z]$/.test(e.key)?e.key.toLowerCase():e.key, ed=active; let done=true;
   if(/^[0-9.]$/.test(k)) act('c:'+k);
   else if(k==='+') act('c:+');
   else if(k==='-') act('c:−');
@@ -1369,6 +1410,9 @@ document.addEventListener('keydown',e=>{
   else if(k==='=') { if(ed.rel) ed.type('='); else act('eq'); }
   else if(k==='Enter') act('eq');
   else if(k==='Backspace') act('del');
+  else if(k==='Delete') ed.fwd();
+  else if(k==='ArrowUp') ed.vert(-1);
+  else if(k==='ArrowDown') ed.vert(1);
   else if(k==='Escape') act('ac');
   else if(k==='ArrowLeft') ed.move(-1);
   else if(k==='ArrowRight') ed.move(1);
@@ -1407,14 +1451,21 @@ if(ONLINE&&typeof navigator!=='undefined'&&'serviceWorker' in navigator){ try{
 }catch(e){} }
 /* Light/Dark/Match system. The CSS keys off data-theme on <html>; the apps are told too so the
    Android system bars and the Windows title bar match the page. */
-const isDark=()=>S.theme==='dark'||(S.theme==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);
+/* The Android app keeps running when the phone switches between light and dark (so nothing typed is lost), and the
+   WebView's colour-scheme query doesn't follow that switch; the app then reports the system's choice here. */
+let SYS_DARK=null;
+const sysDark=()=>SYS_DARK!==null?SYS_DARK:matchMedia('(prefers-color-scheme: dark)').matches;
+const isDark=()=>S.theme==='dark'||(S.theme==='system'&&sysDark());
+window.setSystemDark=d=>{ SYS_DARK=!!d; if(S.theme==='system') applyTheme(); };
 function tellPlatformTheme(){
   try{ if(window.AndroidTheme&&typeof AndroidTheme.setDark==='function') AndroidTheme.setDark(isDark()); }catch(e){}
   try{ const T=window.__TAURI_INTERNALS__; if(PLATFORM==='windows'&&T&&typeof T.invoke==='function') T.invoke('set_theme',{theme:S.theme}).catch(()=>{}); }catch(e){}
 }
 function applyTheme(){
   const r=document.documentElement;
-  if(S.theme==='light'||S.theme==='dark') r.setAttribute('data-theme',S.theme); else r.removeAttribute('data-theme');
+  if(S.theme==='light'||S.theme==='dark') r.setAttribute('data-theme',S.theme);
+  else if(SYS_DARK!==null) r.setAttribute('data-theme',SYS_DARK?'dark':'light');
+  else r.removeAttribute('data-theme');
   tellPlatformTheme();
 }
 /* "Label: link" line. In a browser the link opens a new tab; in the apps a plain link is handed to the system browser. */
@@ -1441,8 +1492,10 @@ function copyText(text){
   return Promise.resolve(old());
 }
 let toolTab='settings';
-function openTools(tab){ toolTab=tab; $('#tools').hidden=false; renderTools(); }
-function closeTools(){ $('#tools').hidden=true; }
+/* focus goes back to where it was (usually the expression) when the menu closes */
+let toolsReturn=null;
+function openTools(tab){ if($('#tools').hidden) toolsReturn=document.activeElement; toolTab=tab; $('#tools').hidden=false; renderTools(); }
+function closeTools(){ $('#tools').hidden=true; const r=toolsReturn; toolsReturn=null; if(r&&r.isConnected&&typeof r.focus==='function') try{ r.focus({preventScroll:true}); }catch(e){} }
 $('#tclose').onclick=closeTools;
 $('#tools').addEventListener('pointerdown',e=>{ if(e.target===$('#tools')) closeTools(); });
 const insertAnd=a=>{ closeTools(); act(a); };
@@ -1471,7 +1524,7 @@ const UNITS={
 };
 const conv={cat:'Length',from:'inch',to:'mm',val:'1'}, statS={text:'12\n15\n11\n18\n14'}, matS={r:3,c:3}, baseS={val:'255',b:10};
 function convert(){
-  const v=parseFloat(conv.val); if(!Number.isFinite(v)) return NaN;
+  const v=parseFloat(String(conv.val).replace(/−/g,'-')); if(!Number.isFinite(v)) return NaN;
   if(conv.cat==='Temperature'){
     const k=conv.from==='°C'?v+273.15:conv.from==='°F'?(v-32)*5/9+273.15:v;
     return conv.to==='°C'?k-273.15:conv.to==='°F'?(k-273.15)*9/5+32:k;
@@ -1594,11 +1647,11 @@ function renderTools(){
     const l=el('label','','Number'); l.htmlFor='bnVal'; r.append(l,inp,s); B.appendChild(r);
     const outp=el('div','clist'); B.appendChild(outp);
     const ib=el('button','btn','Insert as decimal'); ib.type='button';
-    const parse=()=>{ const t=baseS.val.trim().toLowerCase(), ok={2:/^-?[01]+$/,8:/^-?[0-7]+$/,10:/^-?\d+$/,16:/^-?[0-9a-f]+$/}[baseS.b].test(t); return ok?parseInt(t,baseS.b):NaN; };
+    const parse=()=>{ const t=baseS.val.trim().toLowerCase().replace(/−/g,'-'), ok={2:/^-?[01]+$/,8:/^-?[0-7]+$/,10:/^-?\d+$/,16:/^-?[0-9a-f]+$/}[baseS.b].test(t); return ok?parseInt(t,baseS.b):NaN; };
     const upd=()=>{ baseS.val=inp.value; baseS.b=+s.value; outp.textContent=''; const v=parse();
       ib.disabled=!Number.isFinite(v)||Math.abs(v)>=2**53;
       if(ib.disabled){ outp.appendChild(el('p','',Number.isFinite(v)?'This number is too large: the limit is 2⁵³ − 1 (9007199254740991).':'Enter a whole number that is valid in the chosen base.')); return; }
-      [[2,'BIN'],[8,'OCT'],[10,'DEC'],[16,'HEX']].forEach(([b,n])=>{ const d=el('button'); d.type='button'; d.style.cursor='default'; d.append(el('span','',n),el('span','',''),el('span','val',v.toString(b).toUpperCase().replace('-','−'))); outp.appendChild(d); }); };
+      [[2,'BIN'],[8,'OCT'],[10,'DEC'],[16,'HEX']].forEach(([b,n])=>{ const d=el('div','crow'); d.append(el('span','',n),el('span','',''),el('span','val',v.toString(b).toUpperCase().replace('-','−'))); outp.appendChild(d); }); };
     inp.oninput=upd; s.onchange=upd; upd(); ib.onclick=()=>{ const v=parse(); if(!Number.isFinite(v)||Math.abs(v)>=2**53) return; closeTools(); active.insRow(chars(String(v).replace('-','−'))); }; B.appendChild(ib);
     para('To convert an answer instead, use 2nd then ►BIN, ►OCT, ►HEX or ►DEC on the keypad.');
   }
@@ -1822,7 +1875,7 @@ $('#pTrig').onclick=()=>{ const r=S.ang==='deg'?360:S.ang==='grad'?400:2*Math.PI
 const WIN={wx0:'x0',wx1:'x1',wy0:'y0',wy1:'y1'};
 function syncWin(){ if(!$('#win').classList.contains('open')) return; for(const id in WIN){ const i=$('#'+id); if(document.activeElement!==i) i.value=String(Number(view[WIN[id]].toPrecision(6))); } }
 for(const id in WIN) $('#'+id).addEventListener('change',e=>{
-  const v=parseFloat(e.target.value), nv={...view,[WIN[id]]:v};
+  const v=parseFloat(e.target.value.replace(/−/g,'-')), nv={...view,[WIN[id]]:v};
   const wide=(a,b)=>b-a>1e-9*Math.max(1,Math.abs(a),Math.abs(b));
   if(Number.isFinite(v)&&Math.abs(v)<1e15&&wide(nv.x0,nv.x1)&&wide(nv.y0,nv.y1)){ view=nv; trace=null; draw(); save(); } else syncWin();
 });

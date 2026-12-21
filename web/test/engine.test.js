@@ -166,6 +166,17 @@ check('plainNum big', Sv.plainNum(-2.5e+21), '-2.5*10^(21)');
 check('randint(10,1) in range', Array.from({ length: 200 }, () => ev('randint(10,1)')).every(v => Number.isInteger(v) && v >= 1 && v <= 10), true);
 check('randint(10,1) reaches 1', Array.from({ length: 400 }, () => ev('randint(10,1)')).includes(1), true);
 check('randint(1.5,2.5) is an error', ev('randint(1.5,2.5)'), 'ERR:math');
+mode({ ang: 'rad', cplx: true });
+check('sec(i) in complex mode', ev('sec(i)'), near(1 / Math.cosh(1)));
+check('csc(i) in complex mode', ev('csc(i)').im, near(-1 / Math.sinh(1)));
+check('cot(i) in complex mode', ev('cot(i)').im, near(-Math.cosh(1) / Math.sinh(1)));
+check('exp(i)', ev('exp(i)').im, near(Math.sin(1)));
+mode({});
+check('exp(2)', ev('exp(2)'), near(Math.exp(2)));
+check('re of a matrix is a type error', ev('re(mat(2,2,1,2,3,4))'), 'ERR:dim');
+check('huge exact fraction as a decimal', R('fnum(fr(10n**305n,1n))'), 1e305);
+check('tiny exact fraction as a decimal', R('fnum(fr(1n,10n**305n))'), 1e-305);
+for (const f of ['asinh(x)', 'acosh(x)', 'atanh(x)', 'logb(2,x)', 'exp(x^2)']) check('worked steps for ' + f, stepsMatch(Sv.casStr(E.chars(f))), true);
 
 console.log(pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

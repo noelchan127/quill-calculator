@@ -23,7 +23,7 @@ function getNJ(){
 
 /* ---------- calculator row -> algebra-library text ---------- */
 const CASFN={ln:'log',log:'log10'};
-const CASNAMES=['asinh','acosh','atanh','asin','acos','atan','sinh','cosh','tanh','sin','cos','tan','sec','csc','cot','sqrt','nroot','logb','log','ln','abs'].sort((a,b)=>b.length-a.length);
+const CASNAMES=['asinh','acosh','atanh','asin','acos','atan','sinh','cosh','tanh','sin','cos','tan','sec','csc','cot','sqrt','nroot','logb','log','ln','abs','exp'].sort((a,b)=>b.length-a.length);
 class SolveError extends Error{}
 /* rewrite log10(u) as (log(u)/log(10)) for the algebra library's integrate(), which has no rule for log10 */
 function forInt(str){
@@ -239,9 +239,12 @@ const DT={
   acos:u=>A.neg(A.div(A.num(1),A.fn('sqrt',A.add(A.num(1),A.neg(A.pow(u,A.num(2))))))),
   atan:u=>A.div(A.num(1),A.add(A.num(1),A.pow(u,A.num(2)))),
   sinh:u=>A.fn('cosh',u), cosh:u=>A.fn('sinh',u), tanh:u=>A.div(A.num(1),A.pow(A.fn('cosh',u),A.num(2))),
+  asinh:u=>A.div(A.num(1),A.fn('sqrt',A.add(A.pow(u,A.num(2)),A.num(1)))),
+  acosh:u=>A.div(A.num(1),A.fn('sqrt',A.add(A.pow(u,A.num(2)),A.neg(A.num(1))))),
+  atanh:u=>A.div(A.num(1),A.add(A.num(1),A.neg(A.pow(u,A.num(2))))),
   abs:u=>A.div(u,A.fn('abs',u))
 };
-const FNAME={log:'ln',log10:'log',exp:'eˣ',sqrt:'√',asin:'sin⁻¹',acos:'cos⁻¹',atan:'tan⁻¹',abs:'|u|'};
+const FNAME={log:'ln',log10:'log',exp:'eˣ',sqrt:'√',asin:'sin⁻¹',acos:'cos⁻¹',atan:'tan⁻¹',asinh:'sinh⁻¹',acosh:'cosh⁻¹',atanh:'tanh⁻¹',abs:'|u|'};
 /* Each call reserves its step's place before working on the inside, so the steps read outside-in:
    for √(x − 10) the chain rule for √ comes first, then the derivative of x − 10. Unused places are removed. */
 function D(a,v,st){
@@ -282,6 +285,7 @@ function D0(a,v,st,at){
     }
     case 'fn': {
       if(a.n==='nroot'&&a.a.length===2&&free(a.a[0],v)) return D0(A.pow(a.a[1],A.div(A.num(1),a.a[0])),v,st,at);
+      if(a.n==='logb'&&a.a.length===2&&free(a.a[0],v))return D0(A.div(A.fn('log',a.a[1]),A.fn('log',a.a[0])),v,st,at); /* change of base: log_b u = ln u ÷ ln b */
       const f=DT[a.n]; if(!f||a.a.length!==1) throw new Error('nosteps');
       const u=a.a[0], inner=u.k!=='sym', du=inner?D(u,v,st):null, nm=FNAME[a.n]||a.n;
       return log('Derivative of '+nm+(inner?', then the chain rule: multiply by the derivative of the inside':''),du?A.mul(f(u),du):f(u));
@@ -319,7 +323,8 @@ const bgcd=(a,b)=>{ if(a<0n) a=-a; if(b<0n) b=-b; while(b){ [a,b]=[b,a%b]; } ret
 const fr=(n,d=1)=>{ n=BigInt(n); d=BigInt(d); if(d<0n){ n=-n; d=-d; } const g=bgcd(n,d)||1n; return {n:n/g,d:d/g}; };
 const fadd=(a,b)=>fr(a.n*b.d+b.n*a.d,a.d*b.d), fsub=(a,b)=>fr(a.n*b.d-b.n*a.d,a.d*b.d), fmul=(a,b)=>fr(a.n*b.n,a.d*b.d), fdiv=(a,b)=>fr(a.n*b.d,a.d*b.n);
 const fabs=f=>f.n<0n?-f.n:f.n;
-const fnum=f=>{ let n=f.n, d=f.d; const lim=10n**300n; while(n>lim||-n>lim||d>lim){ n/=10n; d/=10n; } return d?Number(n)/Number(d):NaN; };
+/* numerator and denominator are shortened separately (counting the powers of ten), so 10³⁰⁵/1 doesn't become 10⁵/0 */
+const fnum=f=>{ let n=f.n, d=f.d, e=0; const lim=10n**300n; while(n>lim||-n>lim){ n/=10n; e++; } while(d>lim){ d/=10n; e--; } return Number(n+'e'+e)/Number(d); };
 const FBIG=10n**10n, fbig=f=>fabs(f)>=FBIG||f.d>=FBIG;
 const fstr=f=>fbig(f)?'≈'+String(Number(fnum(f).toPrecision(10))).replace('-','−'):(f.n<0n?'−':'')+fabs(f)+(f.d===1n?'':'/'+f.d);
 const frow=f=>{ if(fbig(f)) return decRow(fnum(f)); const b=f.d===1n?chars(fabs(f)):[{t:'frac',a:chars(fabs(f)),b:chars(f.d)}]; return f.n<0n?[C('−'),...b]:b; };

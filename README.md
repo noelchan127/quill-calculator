@@ -92,8 +92,9 @@ the file anywhere else, delete it and download it from here instead.
 
 ## Known limitations
 
-- **Fractions on phones:** the Geometry boxes open the phone's number pad, which has no "/" key, so fractions
-  and mixed numbers (3/4, 1 1/2) can't be typed there on Android. Enter them as decimals instead (0.75, 1.5).
+- **Fractions on phones:** the Geometry boxes and the Matrix calculator's cells open the phone's number pad,
+  which has no "/" key, so fractions and mixed numbers (3/4, 1 1/2) can't be typed there on Android. Enter them
+  as decimals instead (0.75, 1.5).
   Fractions work when typing on a computer keyboard.
 
 ## Privacy
