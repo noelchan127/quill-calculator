@@ -156,5 +156,16 @@ for (const [id, list] of Object.entries(normal)) for (const v of list) check('dr
     const p = svgProblems(drawn(c[0], c[1])).filter(x => !x.startsWith('overlap')); if (p.length) bad.push(c[0] + JSON.stringify(c[1]) + ' ' + p[0]); }
   check('3000 random drawings: no NaN, no clipped labels', bad.slice(0, 3), []); }
 
+/* ---- faults found in review (Dec 2026); keep them fixed ---- */
+mode({});
+E.V.Ans = 1e-7;
+check('Ans 1e-7 in Solve reads as a number', Sv.casStr([E.C('Ans'), E.C('+'), E.C('x')]), '(1*10^(-7))+x');
+check('Ans 1e-7 parses', R('evalAst(parseCAS(casStr([C("Ans"),C("+"),C("x")])),{x:0})'), near(1e-7));
+E.V.Ans = 0;
+check('plainNum big', Sv.plainNum(-2.5e+21), '-2.5*10^(21)');
+check('randint(10,1) in range', Array.from({ length: 200 }, () => ev('randint(10,1)')).every(v => Number.isInteger(v) && v >= 1 && v <= 10), true);
+check('randint(10,1) reaches 1', Array.from({ length: 400 }, () => ev('randint(10,1)')).includes(1), true);
+check('randint(1.5,2.5) is an error', ev('randint(1.5,2.5)'), 'ERR:math');
+
 console.log(pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

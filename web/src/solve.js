@@ -35,6 +35,8 @@ function forInt(str){
   }
   return out;
 }
+/* a number as the algebra engine and parseCAS read it: 1e-7 becomes 1*10^(-7) */
+function plainNum(v){ const s=String(v), k=s.indexOf('e'); return k<0?s:s.slice(0,k)+'*10^('+Number(s.slice(k+1))+')'; }
 function casStr(row){
   const s=ser(row); if(!s) throw new SolveError('Enter an expression first.');
   if(/(int|diff|sum|prod|lim|mat|r)\(/.test(s.replace(/sqrt\(|nroot\(/g,'')) || /[°′″∠<>≤≥≠#]|mod/.test(s)) throw new SolveError('This calculator takes plain expressions: numbers, letters, powers, roots, fractions and the standard functions.');
@@ -47,7 +49,7 @@ function casStr(row){
     if(m){ val(); out+=m[0]; i+=m[0].length; continue; }
     const nm=CASNAMES.find(n=>s.startsWith(n+'(',i));
     if(nm){ if(prev==='v') out+='*'; out+=(CASFN[nm]||nm)+'('; i+=nm.length+1; prev='o'; continue; }
-    if(s.startsWith('Ans',i)){ if(!isN(V.Ans)) throw new SolveError('Ans is not a plain number.'); val(); out+='('+V.Ans+')'; i+=3; continue; }
+    if(s.startsWith('Ans',i)){ if(!isN(V.Ans)) throw new SolveError('Ans is not a plain number.'); val(); out+='('+plainNum(V.Ans)+')'; i+=3; continue; }
     if(c==='π'){ val(); out+='pi'; i++; continue; }
     if(s.startsWith('pi',i)){ val(); out+='pi'; i+=2; continue; }
     if(c==='∞'){ val(); out+='Infinity'; i++; continue; }
@@ -532,7 +534,7 @@ const FIG={
     body+=svgT(x+dl/2,y+dh+16,'l = '+g8(l),'middle')+svgT(x-7,y+dh/2+4,'h = '+g8(h),'end')+svgT(Math.max((F[2][0]+B[2][0])/2+8,x+dl/2+txtW('l = '+g8(l))/2+10),(F[2][1]+B[2][1])/2+10,'w = '+g8(w));
     return svgWrap(x+dl+dx+20,dh+dy+36,body,'Cuboid',f.stretched); }
 };
-if(typeof module!=='undefined') module.exports={casStr,parseCAS,astStr,P,casRow,D,sameFn,evalAst,intRule,splitConst,rref,fdet,parseCell,fr,fstr,GEO,geoNum,triAngle,triSvg,FIG,svgWrap,A,listOf,splitTop,fmulM,identF,frow};
+if(typeof module!=='undefined') module.exports={plainNum,casStr,parseCAS,astStr,P,casRow,D,sameFn,evalAst,intRule,splitConst,rref,fdet,parseCell,fr,fstr,GEO,geoNum,triAngle,triSvg,FIG,svgWrap,A,listOf,splitTop,fmulM,identF,frow};
 
 /*UI*/
 if(typeof document!=='undefined'){
@@ -608,13 +610,16 @@ const runInteg=guard('integ',()=>{
       steps.push({label:(cs.length||neg?'Constant multiple rule, then ':'')+intRule(core,v),row:eqRow([{t:'int',lo:[],hi:[],a:P(t),indef:true,dv:v}],casRow(r))});
     });
     steps.push({label:'Combine and add the constant of integration',row:[...out,C('+'),C('C')]});
-    const ok=[0.41,1.27,2.3].every(x=>{ const h=1e-5, d=(evalAst(FA,{[v]:x+h})-evalAst(FA,{[v]:x-h}))/(2*h), y=g(x); return !Number.isFinite(d)||!Number.isFinite(y)||Math.abs(d-y)<1e-4*(1+Math.abs(y)); });
-    note=ok?'Checked: differentiating the result numerically gives back the integrand.':'Warning: a numerical check of this result did not match the integrand. Treat it with caution.';
+    /* small test points first; if the integrand isn't defined at any of them, the wider SAME_AT points (one must be checked) */
+    let seen=0; const chk=x=>{ const h=1e-5, d=(evalAst(FA,{[v]:x+h})-evalAst(FA,{[v]:x-h}))/(2*h), y=g(x); if(!Number.isFinite(d)||!Number.isFinite(y)) return true; seen++; return Math.abs(d-y)<1e-4*(1+Math.abs(y)); };
+    let ok=[0.41,1.27,2.3].every(chk); if(ok&&!seen) ok=SAME_AT.every(chk);
+    note=!seen?'This result could not be checked numerically.':ok?'Checked: differentiating the result numerically gives back the integrand.':'Warning: a numerical check of this result did not match the integrand. Treat it with caution.';
     if(!hasB) blocks.push({title:'Result',row:eqRow(intHead(),[...out,C('+'),C('C')]),send:out,graph:v==='x'&&onlyX(out)});
     else{
       const a=casStr(st.lo), b=casStr(st.hi), num=integrateAny(g,evalAst(parseCAS(a),{}),evalAst(parseCAS(b),{}));
       let ex=null; if(!/Infinity/.test(a+b)){ try{ ex=NJ('('+NJ(F,{[v]:'('+b+')'}).toString()+')-('+NJ(F,{[v]:'('+a+')'}).toString()+')').toString(); }catch(e){} }
       const exv=ex&&decOf(ex), good=exv!==null&&exv!==undefined&&ex&&Math.abs(exv-num)<1e-6*(1+Math.abs(num));
+      if(!good&&!Number.isFinite(num)) throw new SolveError('The integral could not be evaluated over these limits: it may diverge, or the integrand may be undefined somewhere between them.');
       steps.push({label:'Apply the limits: F(upper) − F(lower)',row:good?casRow(ex):decRow(num)});
       blocks.push({title:'Result',row:eqRow(intHead(P(parseCAS(a)),P(parseCAS(b))),good?[...casRow(ex),...(rat(parseCAS(ex))?[]:[C('≈'),...decRow(exv)])]:decRow(num)),send:good?casRow(ex):decRow(num)});
       blocks.push({title:'Antiderivative',row:[...out,C('+'),C('C')]});
@@ -641,7 +646,7 @@ function runAlg(op){ return guard('alg',()=>{
   if(eqs.length>1){
     if(!eqs.every(e=>e.split('=').length===2)) throw new SolveError('Each equation in a system needs exactly one = sign.');
     const sol=NJ.solveEquations(eqs); if(!sol||!sol.length) throw new SolveError('No unique solution was found for this system.');
-    const row=[]; sol.forEach(([n,val],i)=>{ if(i) row.push(C(','),C(' ')); const r=typeof val==='number'?ratApprox(val,99999,1e-11):null; row.push(C(n),C('='),...(r?frow(fr(r[0],r[1])):casRow(String(val)))); });
+    const row=[]; sol.forEach(([n,val],i)=>{ if(i) row.push(C(','),C(' ')); const r=typeof val==='number'?ratApprox(val,99999,1e-11):null; row.push(C(n),C('='),...(r?frow(fr(r[0],r[1])):typeof val==='number'?decRow(val):casRow(String(val)))); });
     return {blocks:[{title:'Solution',row}],note:'Systems are solved by the algebra engine (elimination); worked steps are not shown. Use the Matrix calculator for row-by-row steps on linear systems.'};
   }
   const parts=src.split('='); if(parts.length>2) throw new SolveError('Use a single = sign.');
@@ -872,7 +877,7 @@ const runGeo=guard('geo',()=>{
 });
 
 /* layout */
-function varInput(st,run){ const i=el('input'); i.id='svVar'; i.value=st.v; i.maxLength=1; i.style.width='44px'; i.oninput=()=>{ if(/^[a-zA-Z]$/.test(i.value)&&!'ei'.includes(i.value)){ st.v=i.value; } }; return i; }
+function varInput(st,run){ const i=el('input'); i.id='svVar'; i.value=st.v; i.maxLength=1; i.style.width='44px'; i.oninput=()=>{ if(/^[a-zA-Z]$/.test(i.value)&&!'ei'.includes(i.value)){ st.v=i.value; } }; i.onchange=()=>{ i.value=st.v; }; return i; }
 const labFor=(t,f)=>{ const l=el('label','',t); l.htmlFor=f; return l; };
 function edBox(label,row,onRow,onEnter,cls){
   const w=el('div','sfield'+(cls?' '+cls:'')); w.appendChild(el('span','lab',label));

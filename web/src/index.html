@@ -19,7 +19,7 @@ try{ var d=JSON.parse(localStorage.getItem('natcalc-v1')), t=d&&d.S&&d.S.theme; 
   --key:#ffffff; --key-fn:#dde5ee; --key-mod:#c9d4e1;
   --accent:#1f4fd8; --accent-ink:#ffffff; --shift:#b85a06; --danger:#b3261e;
   --plot-bg:#ffffff; --grid:#dfe5ec; --grid2:#eff2f6; --axis:#465260;
-  --c1:#2456d6; --c2:#d1392b; --c3:#1d8a4e; --c4:#8a3fc4; --c5:#c77700;
+  --c1:#2456d6; --c2:#d1392b; --c3:#1d8a4e; --c4:#8a3fc4; --c5:#c77700; --c6:#0f7f8c;
   --math:"STIX Two Text","Cambria Math","Times New Roman",serif;
   --ui:"IBM Plex Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
 }
@@ -31,7 +31,7 @@ try{ var d=JSON.parse(localStorage.getItem('natcalc-v1')), t=d&&d.S&&d.S.theme; 
     --key:#252d36; --key-fn:#1c232a; --key-mod:#303a46;
     --accent:#5b86ff; --accent-ink:#0b1020; --shift:#f0a04b; --danger:#ff7b72;
     --plot-bg:#11151a; --grid:#262e38; --grid2:#191f26; --axis:#9aa6b2;
-    --c1:#6f9bff; --c2:#ff7a6b; --c3:#4fcf8a; --c4:#c08cff; --c5:#f0b040;
+    --c1:#6f9bff; --c2:#ff7a6b; --c3:#4fcf8a; --c4:#c08cff; --c5:#f0b040; --c6:#45cfdc;
   }
 }
 :root[data-theme="dark"]{
@@ -41,7 +41,7 @@ try{ var d=JSON.parse(localStorage.getItem('natcalc-v1')), t=d&&d.S&&d.S.theme; 
   --key:#252d36; --key-fn:#1c232a; --key-mod:#303a46;
   --accent:#5b86ff; --accent-ink:#0b1020; --shift:#f0a04b; --danger:#ff7b72;
   --plot-bg:#11151a; --grid:#262e38; --grid2:#191f26; --axis:#9aa6b2;
-  --c1:#6f9bff; --c2:#ff7a6b; --c3:#4fcf8a; --c4:#c08cff; --c5:#f0b040;
+  --c1:#6f9bff; --c2:#ff7a6b; --c3:#4fcf8a; --c4:#c08cff; --c5:#f0b040; --c6:#45cfdc;
 }
 *{box-sizing:border-box}
 html,body{height:100%}
@@ -625,7 +625,7 @@ const F={
   gcd:[2,R0((a,b)=>Number.isInteger(a)&&Number.isInteger(b)?gcd(a,b):NaN)],
   lcm:[2,R0((a,b)=>Number.isInteger(a)&&Number.isInteger(b)&&a&&b?Math.abs(a*b)/gcd(a,b):NaN)],
   min:[2,R0(Math.min)], max:[2,R0(Math.max)],
-  randint:[2,R0((a,b)=>Math.floor(a+Math.random()*(b-a+1)))],
+  randint:[2,R0((a,b)=>{ if(!Number.isInteger(a)||!Number.isInteger(b)) return NaN; const lo=Math.min(a,b), hi=Math.max(a,b); return lo+Math.floor(Math.random()*(hi-lo+1)); })],
   re:[1,x=>RE(num(x))], im:[1,x=>IM(num(x))], arg:[1,x=>carg(num(x))/kAng()], conj:[1,x=>cx(RE(num(x)),-IM(num(x)))],
   det:[1,mustM(mdet)], inv:[1,mustM(minv)], trn:[1,mustM(a=>({m:a.m[0].map((_,j)=>a.m.map(r=>r[j]))}))],
   tr:[1,mustM(a=>{ if(a.m.length!==a.m[0].length) throw dimErr(); return a.m.reduce((t,r,i)=>t+r[i],0); })],
@@ -1033,8 +1033,8 @@ function findParent(row,target){
     for(const k of kidsOf(n)){ if(k===target) return {prow:row,idx:i,node:n}; const r=findParent(k,target); if(r) return r; } }
   return null;
 }
-const TYPED=['asin','acos','atan','sqrt','sin','cos','tan','log','abs','int','sum','ans','lim','mod','ln','pi','ncr','npr','rand'];
-const TYPEDMAP={ncr:'c:nCr(',npr:'c:nPr(',rand:'c:Ran#',asin:'c:asin(',acos:'c:acos(',atan:'c:atan(',sin:'c:sin(',cos:'c:cos(',tan:'c:tan(',log:'c:log(',ln:'c:ln(',ans:'c:Ans',pi:'c:π',mod:'c:mod',sqrt:'s:sqrt',abs:'s:abs',int:'s:int',sum:'s:sum',lim:'s:lim'};
+const TYPED=['randint','asin','acos','atan','sqrt','sin','cos','tan','log','abs','int','sum','ans','lim','mod','ln','pi','ncr','npr','rand'];
+const TYPEDMAP={randint:'c:randint(',ncr:'c:nCr(',npr:'c:nPr(',rand:'c:Ran#',asin:'c:asin(',acos:'c:acos(',atan:'c:atan(',sin:'c:sin(',cos:'c:cos(',tan:'c:tan(',log:'c:log(',ln:'c:ln(',ans:'c:Ans',pi:'c:π',mod:'c:mod',sqrt:'s:sqrt',abs:'s:abs',int:'s:int',sum:'s:sum',lim:'s:lim'};
 
 class Editor{
   constructor(host,opts={}){
@@ -1099,7 +1099,9 @@ class Editor{
   }
   letter(ch){
     const row=this.cur.row;
-    if(ch==='h'){ const p=row[this.cur.i-1]; if(p&&p.t==='c'&&/^a?(sin|cos|tan)\($/.test(p.v)){ p.v=p.v.slice(0,-1)+'h('; return this.changed(); } }
+    if(ch==='h'){ const p=row[this.cur.i-1]; if(p&&p.t==='c'&&/^a?(sin|cos|tan)\($/.test(p.v)){ const ap=this.autoParen; p.v=p.v.slice(0,-1)+'h('; this.changed(); this.autoParen=ap; return; } }
+    /* typing "randint": "rand" became Ran#, so turn it back into letters once an "i" follows */
+    if(ch==='i'){ const p=row[this.cur.i-1]; if(p&&p.t==='c'&&p.v==='Ran#'){ row.splice(this.cur.i-1,1,...[...'rand'].map(c=>C(c))); this.cur.i+=3; } }
     this.ins(C(ch));
     let s='',j=this.cur.i;
     while(j>0&&row[j-1].t==='c'&&/^[a-z]$/.test(row[j-1].v)){ s=row[j-1].v+s; j--; }
@@ -1477,7 +1479,7 @@ function convert(){
   const u=UNITS[conv.cat]; return v*u[conv.from]/u[conv.to];
 }
 function stats(text){
-  const rows=text.replace(/−/g,'-').split(/\n/).map(l=>l.trim()).filter(Boolean).map(l=>l.split(/[,;\s]+/).map(Number));
+  const rows=text.replace(/−/g,'-').split(/\n/).map(l=>l.trim()).filter(Boolean).map(l=>l.split(/[,;\s]+/).filter(Boolean).map(Number));
   if(!rows.length||rows.some(r=>r.some(Number.isNaN))) return null;
   const xs=rows.map(r=>r[0]), n=xs.length, sum=a=>a.reduce((t,v)=>t+v,0), mean=sum(xs)/n;
   const ss=sum(xs.map(v=>(v-mean)**2)), sorted=xs.slice().sort((a,b)=>a-b);
@@ -1618,7 +1620,7 @@ function buildFnList(){
   const list=$('#fnlist'); list.textContent='';
   fns.forEach((o,i)=>{
     const li=el('div','fn'), sw=el('button','sw'), lab=el('span','fnlab'), host=el('div','ed'), warn=el('span','warn','check expression'), del=el('button','fndel','×');
-    sw.type='button'; sw.style.setProperty('--c','var(--c'+(i%5+1)+')'); sw.setAttribute('aria-pressed',o.on); sw.title='Show or hide this curve';
+    sw.type='button'; sw.style.setProperty('--c','var(--c'+(i%6+1)+')'); sw.setAttribute('aria-pressed',o.on); sw.title='Show or hide this curve';
     sw.onclick=()=>{ o.on=!o.on; sw.setAttribute('aria-pressed',o.on); draw(); save(); };
     lab.innerHTML='y<sub>'+(i+1)+'</sub> ='; host.tabIndex=0; host.setAttribute('aria-label','Function '+(i+1));
     del.type='button'; del.title='Remove this function';
@@ -1686,7 +1688,7 @@ function draw(){
   fns.forEach((o,fi)=>{
     if(!o.on||!o.f||o.slow){ samples.push(null); return; }
     const ys=new Float64Array(n), f=o.f;
-    ctx.strokeStyle=css('--c'+(fi%5+1)); ctx.lineWidth=2; ctx.lineJoin='round'; ctx.beginPath();
+    ctx.strokeStyle=css('--c'+(fi%6+1)); ctx.lineWidth=2; ctx.lineJoin='round'; ctx.beginPath();
     let pen=false, py=0, pY=0;
     /* a curve that takes over a second (a sum or integral inside) is marked too slow and not drawn again until edited */
     const t0=Date.now();
@@ -1748,7 +1750,7 @@ function draw(){
   }));
   pois.forEach(p=>{
     ctx.beginPath(); ctx.arc(X(p.x),Y(p.y),3.5,0,7); ctx.fillStyle=css('--plot-bg'); ctx.fill();
-    ctx.strokeStyle=p.kind==='intersection'?css('--ink'):css('--c'+(p.fi%5+1)); ctx.lineWidth=1.5; ctx.stroke();
+    ctx.strokeStyle=p.kind==='intersection'?css('--ink'):css('--c'+(p.fi%6+1)); ctx.lineWidth=1.5; ctx.stroke();
   });
   V.x=oldX;
   drawOver(); syncWin();
@@ -1758,7 +1760,7 @@ function drawOver(){
   if(!trace) return;
   const cs=getComputedStyle(document.documentElement), css=n=>cs.getPropertyValue(n).trim();
   const px=X(trace.x), py=Y(trace.y), sx=(view.x1-view.x0)/W, sy=(view.y1-view.y0)/H;
-  octx.beginPath(); octx.arc(px,py,5,0,7); octx.fillStyle=css('--c'+(trace.fi%5+1)); octx.fill();
+  octx.beginPath(); octx.arc(px,py,5,0,7); octx.fillStyle=css('--c'+(trace.fi%6+1)); octx.fill();
   octx.strokeStyle=css('--plot-bg'); octx.lineWidth=2; octx.stroke();
   const t=(trace.kind?trace.kind+'  ':'')+'('+coord(trace.x,sx)+', '+coord(trace.y,sy)+')';
   octx.font='500 12px "IBM Plex Sans",system-ui,sans-serif';
