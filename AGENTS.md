@@ -42,7 +42,7 @@ Read this first, whichever AI tool you are (Claude, Codex, Gemini, etc.). `CLAUD
 - The Windows app can't be compiled in a Linux agent workspace (no Windows toolchain); push to `testing` and let CI build it.
 
 ## For the next release
-- Dependabot was added in 1.2.0 and starts once its file is on `main`; check its first pull requests (and that the Gradle ones don't fail on compileSdk 35).
+- Changed since 1.2.0 (for the release notes): fonts @fontsource/ibm-plex-sans and @fontsource/stix-two-text 5.3.0 to 5.3.1; Android Gradle Plugin 8.7.3 to 8.13.2 and Gradle 8.14.3 to 8.14.9 (Dependabot #5, #6). GitHub Actions updates (#4) are build-only and don't go in the notes.
 
 ## Gotchas
 - Keep the Android package id, the Windows identifier (`io.github.noelchan127.calculator`) and the storage key `natcalc-v1` unchanged: updates and saved settings depend on them, whatever the app is called.
