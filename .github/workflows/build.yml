@@ -164,6 +164,12 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           path: dist
+      # This release's own notes (what changed), written before VERSION is changed
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: repo
+          sparse-checkout: .github/release-notes.md
+          sparse-checkout-cone-mode: false
       - name: Name the files
         run: |
           mkdir rel
@@ -184,7 +190,9 @@ jobs:
             fi
             exit 0
           fi
-          cat > notes.md <<'EOF'
+          cat repo/.github/release-notes.md > notes.md
+          cat >> notes.md <<'EOF'
+
           Quill Calculator was called Natural Display Calculator up to version 1.0.11. Updates install over the old version and keep your settings; on Windows the installer removes the old-named copy for you.
 
           ## Downloads

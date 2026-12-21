@@ -32,6 +32,8 @@ but please forgive me if I'm slow to respond.
   - *Derivative:* any order, step by step through the power, product, quotient and chain rules.
   - *Integral:* indefinite or between limits, checked by differentiating the answer.
   - *Algebra:* solve equations and systems, simplify, expand and factor.
+  - Answers from the algebra engine are checked numerically before they are shown, and replaced or flagged if
+    they don't pass.
   - *Matrix:* determinant, inverse, transpose, row reduction, rank, eigenvalues, A + B, A − B, A·B and
     A·x = B, all in exact fractions.
   - *Geometry:* triangle solver and Pythagoras, isosceles triangle, circle, sector and arc, rectangle,
