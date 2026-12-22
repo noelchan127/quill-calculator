@@ -168,7 +168,7 @@ public class MainActivity extends Activity {
             return;
         }
         web.evaluateJavascript("!!(window.appBack&&window.appBack())", handled -> {
-            if (!"true".equals(handled) && !isFinishing()) MainActivity.super.onBackPressed();
+            if (!"true".equals(handled) && !isFinishing() && !isDestroyed()) MainActivity.super.onBackPressed();
         });
     }
 

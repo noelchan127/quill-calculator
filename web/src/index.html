@@ -316,6 +316,11 @@ h1{font-size:15px;font-weight:600;margin:0;letter-spacing:.01em}
 .lictext{white-space:pre-wrap;font:12px/1.45 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;max-height:50vh;overflow:auto;background:var(--bg);border:1px solid var(--line);padding:10px 12px;border-radius:8px;margin:8px 0 0}
 .srcurl{user-select:all;-webkit-user-select:all;font-weight:500}
 
+/* a strip that scrolls sideways fades out at the end where there is more (classes set by edgeFade) */
+.fade-r{-webkit-mask-image:linear-gradient(to left,transparent,#000 34px);mask-image:linear-gradient(to left,transparent,#000 34px)}
+.fade-l{-webkit-mask-image:linear-gradient(to right,transparent,#000 34px);mask-image:linear-gradient(to right,transparent,#000 34px)}
+.fade-l.fade-r{-webkit-mask-image:linear-gradient(to right,transparent,#000 34px,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(to right,transparent,#000 34px,#000 calc(100% - 34px),transparent)}
+
 /* Phones held sideways: the display, graph or solver on the left, the whole keypad (8 × 7) on the right.
    Graph and Solve use the full width until an entry box is tapped. The 520px minimum keeps this off an upright phone
    whose on-screen keyboard has made the page wider than it is tall. JS uses the same query: see SIDE. */
@@ -364,10 +369,6 @@ h1{font-size:15px;font-weight:600;margin:0;letter-spacing:.01em}
   .sbar{grid-area:sbar;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:0;border:0;border-radius:0;background:none;align-items:center}
   .sbar::-webkit-scrollbar{display:none}
   .sbar .btn{flex:1 0 auto;padding:5px 8px}
-  /* a strip that scrolls sideways fades out at the end where there is more (classes set by edgeFade) */
-  .fade-r{-webkit-mask-image:linear-gradient(to left,transparent,#000 34px);mask-image:linear-gradient(to left,transparent,#000 34px)}
-  .fade-l{-webkit-mask-image:linear-gradient(to right,transparent,#000 34px);mask-image:linear-gradient(to right,transparent,#000 34px)}
-  .fade-l.fade-r{-webkit-mask-image:linear-gradient(to right,transparent,#000 34px,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(to right,transparent,#000 34px,#000 calc(100% - 34px),transparent)}
   .sbody{grid-area:sbody;min-width:0;padding:8px 10px;gap:8px}
   .app:not(.kbd) .sbody{display:grid;grid-template-columns:minmax(0,46fr) minmax(0,54fr);grid-template-rows:minmax(0,1fr);gap:14px;overflow:hidden}
   .app:not(.kbd) .sinput,.app:not(.kbd) .sout{overflow-y:auto}
@@ -1771,7 +1772,7 @@ function renderTools(){
 }
 
 /* ---------- graphing ---------- */
-const fns=[]; let view={x0:-10,x1:10,y0:-7,y1:7}, viewLoaded=false, W=0,H=0,vW=0,vH=0,winHold=false,dpr=1, pois=[], trace=null, samples=[];
+const fns=[]; let view={x0:-10,x1:10,y0:-7,y1:7}, viewLoaded=false, W=0,H=0,vW=0,vH=0,rW=0,rH=0,winHold=false,dpr=1, pois=[], trace=null, samples=[];
 const cv=$('#plot'), ctx=cv.getContext('2d'), ov=$('#over'), octx=ov.getContext('2d');
 const X=x=>(x-view.x0)/(view.x1-view.x0)*W, Y=y=>H-(y-view.y0)/(view.y1-view.y0)*H;
 const realOf=f=>{ let y; try{ y=num(f()); }catch(e){ return NaN; } return isN(y)?y:NaN; };
@@ -1984,20 +1985,27 @@ $('#zout').onclick=()=>zoomAt(W/2,H/2,1.5);
 $('#zhome').onclick=home;
 /* on a phone the keypad and the Window box don't both fit, so opening one closes the other */
 $('#zwin').onclick=()=>{ if(closeWin()) return; hideKeys(); $('#win').classList.add('open'); syncWin(); };
-function closeWin(){ const w=$('#win'); if(!w.classList.contains('open')) return false; w.classList.remove('open'); winHold=false; fitView(); drawSoon(); return true; }
+function closeWin(){ const w=$('#win'); if(!w.classList.contains('open')) return false; w.classList.remove('open');
+  if(!vW&&typing()) setTimeout(releaseWin,450); else releaseWin();   /* size not known yet: wait for the phone's keyboard to go */
+  return true; }
+function releaseWin(){ if($('#win').classList.contains('open')) return; winHold=false; fitView(); drawSoon(); }
 $('#pSquare').onclick=square;
-$('#pTrig').onclick=()=>{ const r=S.ang==='deg'?360:S.ang==='grad'?400:2*Math.PI; view={x0:-r,x1:r,y0:-2,y1:2}; trace=null; draw(); save(); };
+$('#pTrig').onclick=()=>{ limitsSet(); const r=S.ang==='deg'?360:S.ang==='grad'?400:2*Math.PI; view={x0:-r,x1:r,y0:-2,y1:2}; trace=null; draw(); save(); };
 const WIN={wx0:'x0',wx1:'x1',wy0:'y0',wy1:'y1'};
 function syncWin(){ if(!$('#win').classList.contains('open')) return; for(const id in WIN){ const i=$('#'+id); if(document.activeElement!==i) i.value=String(Number(view[WIN[id]].toPrecision(6))); } }
 for(const id in WIN) $('#'+id).addEventListener('change',e=>{
   const v=parseFloat(e.target.value.replace(/−/g,'-')), nv={...view,[WIN[id]]:v};
   const wide=(a,b)=>b-a>1e-9*Math.max(1,Math.abs(a),Math.abs(b));
-  if(Number.isFinite(v)&&Math.abs(v)<1e15&&wide(nv.x0,nv.x1)&&wide(nv.y0,nv.y1)){ if(W!==vW) sized(); view=nv; trace=null; draw(); save(); } else syncWin();
+  if(Number.isFinite(v)&&Math.abs(v)<1e15&&wide(nv.x0,nv.x1)&&wide(nv.y0,nv.y1)){ limitsSet(); view=nv; trace=null; draw(); save(); } else syncWin();
 });
 
 /* vW × vH is the plot size that view's limits belong to. When the plot changes size (the phone is turned, the keypad opens)
    the x range stays and y follows, so the curves keep their shape. While limits are being typed in the Window box (winHold)
    nothing moves: the phone's keyboard shrinks the plot then, and it gets its size back when the keyboard closes. */
+/* rW × rH is the plot's last size without the phone's keyboard. Limits given as numbers belong to that size, not to the squashed one
+   on show while typing. If the phone was turned meanwhile the size isn't known (0): fitView takes the one there is once the box closes. */
+const typing=()=>document.documentElement.classList.contains('typing');
+function limitsSet(){ winHold=true; const k=W===rW; vW=k?rW:0; vH=k?rH:0; }
 function sized(){ winHold=false; vW=W; vH=H; }
 function fitView(){
   if(winHold||!W||!H) return;
@@ -2009,6 +2017,7 @@ function resize(){
   const first=!W; dpr=window.devicePixelRatio||1; W=r.width; H=r.height;
   for(const c of [cv,ov]){ c.width=Math.round(W*dpr); c.height=Math.round(H*dpr); }
   if(first&&!viewLoaded){ home(); return; }
+  if(!typing()){ rW=W; rH=H; }
   fitView();
   draw();
 }
@@ -2035,12 +2044,12 @@ document.addEventListener('focusin',e=>{ const b=e.target; if(!isBox(b)) return;
   clearTimeout(typeT); document.documentElement.classList.add('typing');
   if($('#win').contains(b)) winHold=true;
   if($('#app').contains(b)) setTimeout(()=>{ hideKeys(); if(document.activeElement===b) keepInView(b); },0); });
-document.addEventListener('focusout',()=>{ clearTimeout(typeT); typeT=setTimeout(()=>{ if(!isBox(document.activeElement)) document.documentElement.classList.remove('typing'); },400); });
+document.addEventListener('focusout',()=>{ clearTimeout(typeT); typeT=setTimeout(()=>{ if(!isBox(document.activeElement)){ document.documentElement.classList.remove('typing'); rW=W; rH=H; } },400); });
 edgeFade($('.status'));
 /* Android's Back button and gesture: close whatever is open on top; false lets the app itself close. */
 window.appBack=()=>{
   if(!$('#tools').hidden){ closeTools(); return true; }
-  if($('#app').dataset.view==='graph'&&closeWin()) return true;
+  if($('#win').getClientRects().length&&closeWin()) return true;
   if($('#khide').getClientRects().length){ hideKeys(); return true; }
   return false;
 };
