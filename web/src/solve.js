@@ -577,7 +577,7 @@ const FIG={
 /* does differentiating F (text from the engine) give back g? seen: how many points could be compared */
 function antiCheck(F,g,v){
   let seen=0; try{ const FA=parseCAS(F), chk=x=>{ const h=1e-5, d=(evalAst(FA,{[v]:x+h})-evalAst(FA,{[v]:x-h}))/(2*h), y=g(x); if(!Number.isFinite(d)||!Number.isFinite(y)) return true; seen++; return Math.abs(d-y)<1e-4*(1+Math.abs(y)); };
-    let ok=[0.41,1.27,2.3].every(chk); if(ok&&!seen) ok=SAME_AT.every(chk); return {ok,seen};
+    let ok=[0.41,1.27,2.3].every(chk); if(ok&&!seen) ok=CHECK_AT.every(chk); return {ok,seen};
   }catch(e){ return {ok:false,seen}; }
 }
 if(typeof module!=='undefined') module.exports={antiCheck,agrees,derivCheck,plainNum,casStr,parseCAS,astStr,P,casRow,D,sameFn,evalAst,intRule,splitConst,rref,fdet,parseCell,fr,fstr,GEO,geoNum,triAngle,triSvg,FIG,svgWrap,A,listOf,splitTop,fmulM,identF,frow};
@@ -740,15 +740,16 @@ function runAlg(op){ return guard('alg',()=>{
     }
   }
   const pa=parseCAS(p), numericOnly=onlyNum(pa,v);
+  /* the two sides apart, so the scan can tell a real match from one that rounding or underflow makes (eˣ⁻¹⁰⁰⁰ = 0, tanh(x + 50) = 1) */
+  const sides=parts.length===2?parts.map(t=>parseCAS(t)):[pa,parseCAS('0')];
   if(parts.length===2&&numericOnly){
     let zero=false; try{ zero=NJ('expand('+p+')').toString()==='0'; }catch(e){}
-    if(!zero){ const xs=[-7.3,-2.1,-0.37,0.41,1.27,2.3,5.9,13.1], ys=xs.map(x=>evalAst(pa,{[v]:x})).filter(Number.isFinite);
-      zero=ys.length>=5&&ys.every(y=>Math.abs(y)<1e-12); }
+    if(!zero&&!cf) zero=!!scan(sides,v).all;
     if(zero) return {blocks:[{title:'Solution',row:[C('every '+v+' is a solution')]}],steps:[{label:'Move everything to one side and simplify',row:eqRow([C('0')],[C('0')])}],note:'Both sides are equal for every value of '+v+', so the equation is an identity.'};
   }
   let res=null;
   if(cf&&numericOnly) res=polySolve(cf.ex,v);
-  else if(numericOnly) res=funcSolve(pa,v);
+  else if(numericOnly) res=funcSolve(sides,v);
   else{
     /* letters other than the unknown: only the algebra engine can answer, so keep its real, exact-looking roots */
     let roots=[]; try{ roots=listOf(NJ.solve(parts.length===2?src:src+'=0',v).toString()); }catch(e){}
@@ -756,7 +757,7 @@ function runAlg(op){ return guard('alg',()=>{
     res={sols:roots.map(r=>({row:casRow(r),re:NaN,im:0})),numeric:false};
   }
   const sols=res.sols;
-  if(!sols.length) throw new SolveError(numericOnly?'No solution was found for '+v+'. Checked: real values between about −600 000 and 600 000'+(cf?' and complex roots of the polynomial':'')+'.':'No solution was found for '+v+'.');
+  if(!sols.length) throw new SolveError(numericOnly?'No solution was found for '+v+'. Checked: real values between −10¹² and 10¹²'+(cf?' and complex roots of the polynomial':'')+'.':'No solution was found for '+v+'.');
   const row=[C(v),C('=')]; if(res.before) row.push(C('…'),C(','),C(' '));
   sols.forEach((r,i)=>{ if(i) row.push(C(','),C(' ')); row.push(...r.row); });
   if(res.after) row.push(C(','),C(' '),C('…'));
@@ -765,7 +766,7 @@ function runAlg(op){ return guard('alg',()=>{
   const whole=x=>Math.abs(x-Math.round(x))<1e-12;
   if(sols.some(r=>!r.dec&&Number.isFinite(r.re)&&!(whole(r.re)&&whole(r.im)))){ const dr=[C(v),C('≈')]; sols.forEach((r,i)=>{ if(i) dr.push(C(','),C(' ')); dr.push(...cplxDec(r.re,r.im)); }); blocks.push({title:'Decimal',row:dr}); }
   let note='';
-  if(res.scan) note='Found numerically: '+(sols.length>1?'these are the real solutions nearest 0':'this is the only real solution found between about −600 000 and 600 000')+(res.before||res.after?'. There are more, for example because the equation repeats periodically':'')+'.'+(/sin|cos|tan|sec|csc|cot/.test(src)?' Trigonometric functions here use radians.':'');
+  if(res.scan) note='Found numerically: '+(sols.length>1?'these are the real solutions nearest 0':'this is the only real solution found between −10¹² and 10¹²')+(res.before||res.after?'. There are more, for example because the equation repeats periodically':'')+'.'+(/sin|cos|tan|sec|csc|cot/.test(src)?' Trigonometric functions here use radians.':'');
   else if(res.numeric) note='Some roots have no simple exact form, so they were found numerically and are shown as decimals.';
   else if(!cf) note='Worked steps are only available for polynomial equations; these solutions come from the algebra engine.';
   if(res.complex) note=(note?note+' ':'')+'Complex roots are included because the polynomial has fewer real roots than its degree.';
@@ -819,7 +820,7 @@ const reallyFactors=(fac,v)=>{ try{ const f=factorsOf(fac,v); return f.length>1|
 /* roots of a polynomial in v given as an expanded expression; exact for linear and quadratic factors */
 function polySolve(ex,v){
   const all=coeffNums(ex,v), sols=[]; let numeric=false;
-  const same=(p,q)=>Math.abs(p.re-q.re)+Math.abs(p.im-q.im)<=1e-7*(1+Math.hypot(p.re,p.im));
+  const same=(p,q)=>Math.abs(p.re-q.re)+Math.abs(p.im-q.im)<=1e-7*Math.max(Math.hypot(p.re,p.im),Math.hypot(q.re,q.im));
   const put=s=>{ if(!Number.isFinite(s.re)||!Number.isFinite(s.im)) return; const ch=polyVal(all.ns,s); if(ch.r>1e-7*(1+ch.scale)) return; if(!sols.some(t=>same(t,s))) sols.push(s); };
   const exactOr=(str,x)=>{ const d=decOf(str); return d!==null&&Math.abs(d-x)<=1e-9*(1+Math.abs(x))&&!BIGRAT.test(str)?{row:casRow(str),dec:false}:realRow(x); };
   const solveFactor=f=>{
@@ -831,7 +832,8 @@ function polySolve(ex,v){
     if(n===2){
       const [c0,b,a]=ns, D=b*b-4*a*c0, ds=NJ('('+cs[1]+')^2-4*('+cs[2]+')*('+cs[0]+')').toString();
       if(Math.abs(D)<=1e-13*(b*b+Math.abs(4*a*c0))){ const x=-b/(2*a); put({re:x,im:0,...exactOr(NJ('-('+cs[1]+')/(2*('+cs[2]+'))').toString(),x)}); return 2; }
-      if(D>0){ [1,-1].forEach(sg=>{ const x=(-b+sg*Math.sqrt(D))/(2*a); put({re:x,im:0,...exactOr(NJ('(-('+cs[1]+')'+(sg>0?'+':'-')+'sqrt('+ds+'))/(2*('+cs[2]+'))').toString(),x)}); }); return 2; }
+      if(D>0){ const sb=b<0?-1:1, q=-(b+sb*Math.sqrt(D))/2;   /* the root that would lose digits to −b ± √D comes from the product of the roots, c/a */
+        [1,-1].forEach(sg=>{ const x=sg===-sb?q/a:c0/q; put({re:x,im:0,...exactOr(NJ('(-('+cs[1]+')'+(sg>0?'+':'-')+'sqrt('+ds+'))/(2*('+cs[2]+'))').toString(),x)}); }); return 2; }
       const re=-b/(2*a), im=Math.sqrt(-D)/Math.abs(2*a);
       let reS=null, imS=null; try{ reS=NJ('-('+cs[1]+')/(2*('+cs[2]+'))').toString(); imS=NJ('sqrt(-('+ds+'))/abs(2*('+cs[2]+'))').toString(); }catch(e){}
       const okS=(s,x)=>s&&!BIGRAT.test(s)&&decOf(s)!==null&&Math.abs(decOf(s)-x)<=1e-9*(1+Math.abs(x));
@@ -855,16 +857,19 @@ function polySolve(ex,v){
   return {sols,numeric,complex:sols.some(s=>s.im!==0)};
 }
 /* real roots of a general equation: exact ones from the algebra engine if they check out, plus a numerical scan */
-function funcSolve(pa,v){
-  const fx=x=>evalAst(pa,{[v]:x}), sols=[];
-  const put=s=>{ if(!sols.some(t=>Math.abs(t.re-s.re)<=1e-7*(1+Math.abs(s.re)))) sols.push(s); };
+function scan([l,r],v){ const old=V.x; try{ return solve(()=>evalAst(l,{[v]:V.x}),()=>evalAst(r,{[v]:V.x})); }finally{ V.x=old; } }
+function funcSolve(sides,v){
+  const sols=[];
+  const put=s=>{ if(!sols.some(t=>t.re===s.re)) sols.push(s); };
   /* The algebra library is not asked here: for non-polynomial equations it only returns rough fractions (which
      were discarded anyway), it is slow, and it tries to compile code with eval, which the apps' security policy blocks. */
-  const old=V.x; let found=[]; try{ found=solve(()=>fx(V.x),()=>0); }finally{ V.x=old; }
+  const found=scan(sides,v);
   if(found.all||found.range) throw new SolveError('This holds for '+(found.all?'every':'a whole range of')+' '+v+', not just for separate values.');
   const nice=x=>{ const e=exactRow(x,'π sqrt'); if(e) return {row:e,dec:false};
-    let r=ratApprox(x,12,1e-9); if(r&&r[1]>1) return {row:frow(fr(r[0],r[1])),dec:false}; if(r) return {row:decRow(r[0]),dec:true};
-    r=ratApprox(x/Math.PI,12,1e-9); if(r){ const nu=[...(Math.abs(r[0])===1?[]:chars(Math.abs(r[0]))),C('π')], b=r[1]===1?nu:[{t:'frac',a:nu,b:chars(r[1])}]; return {row:r[0]<0?[C('−'),...b]:b,dec:false}; }
+    /* a 'nice' value must fit the root to 9 digits and, for a large root, to within a millionth */
+    const fit=(y,u)=>{ const r=ratApprox(y,12,1e-9); return r&&r[0]!==0&&Math.abs(y-r[0]/r[1])<=Math.min(1e-9*Math.abs(y),1e-6/u)?r:null; };
+    let r=fit(x,1); if(r&&r[1]>1) return {row:frow(fr(r[0],r[1])),dec:false}; if(r) return {row:decRow(r[0]),dec:true};
+    r=fit(x/Math.PI,Math.PI); if(r){ const nu=[...(Math.abs(r[0])===1?[]:chars(Math.abs(r[0]))),C('π')], b=r[1]===1?nu:[{t:'frac',a:nu,b:chars(r[1])}]; return {row:r[0]<0?[C('−'),...b]:b,dec:false}; }
     return {row:decRow(x),dec:true}; };
   found.forEach(x=>put({re:x,im:0,...nice(x)}));
   sols.sort((p,q)=>Math.abs(p.re)-Math.abs(q.re));
