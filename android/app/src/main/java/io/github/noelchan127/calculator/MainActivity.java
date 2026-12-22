@@ -7,6 +7,7 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.res.Configuration;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.view.HapticFeedbackConstants;
 import android.view.ViewGroup;
@@ -42,6 +43,9 @@ public class MainActivity extends Activity {
         super.onCreate(savedInstanceState);
         // Draw edge to edge on every Android version; the insets listener below adds the padding.
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+
+        // The page's own colour shows behind the navigation bar; without this Android 10+ tints a three-button bar.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) getWindow().setNavigationBarContrastEnforced(false);
 
         root = new FrameLayout(this);
         web = new WebView(this);
@@ -150,6 +154,22 @@ public class MainActivity extends Activity {
         super.onConfigurationChanged(newConfig);
         boolean dark = (newConfig.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
         if (web != null) web.evaluateJavascript("window.setSystemDark&&window.setSystemDark(" + dark + ")", null);
+    }
+
+    /**
+     * Back closes whatever is open on top in the page (menu, graph Window box, keypad); only when nothing is does it leave the app.
+     * From targetSdk 36 Android stops calling this: register an OnBackInvokedCallback instead when raising it.
+     */
+    @SuppressWarnings("deprecation")
+    @Override
+    public void onBackPressed() {
+        if (web == null) {
+            super.onBackPressed();
+            return;
+        }
+        web.evaluateJavascript("!!(window.appBack&&window.appBack())", handled -> {
+            if (!"true".equals(handled) && !isFinishing()) MainActivity.super.onBackPressed();
+        });
     }
 
     @Override

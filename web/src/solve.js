@@ -942,7 +942,9 @@ let firstEd=null;
 function buildSolve(){
   host.textContent=''; firstEd=null;
   const bar=el('div','sbar'); TOOLS.forEach(([id,name])=>{ const b=el('button','btn'+(id===SV.tool?' sel':''),name); b.type='button'; b.onclick=()=>{ SV.tool=id; buildSolve(); if(!SV.out[id]) autoRun(); if(firstEd) setActive(firstEd); }; bar.appendChild(b); });
+  edgeFade(bar);
   const body=el('div','sbody'), inp=el('div','sinput'), out=el('div','sout'); out.id='sout'; host.append(bar,body); body.append(inp,out);
+  { const b=bar.querySelector('.sel'); if(b) keepInView(b); }
   const go=(text,fn)=>{ const b=el('button','btn go',text); b.type='button'; b.onclick=fn; return b; };
   const row=()=>{ const r=el('div','trow'); inp.appendChild(r); return r; };
   if(SV.tool==='deriv'){
@@ -976,7 +978,10 @@ function buildSolve(){
     const r2=row(); const clr=el('button','btn','Clear values'); clr.type='button'; clr.onclick=()=>{ st.vals[st.shape]={}; SV.out.geo=null; buildSolve(); }; r2.appendChild(clr);
   }
   renderOut();
+  /* Matrix and Geometry use number boxes, not the keypad; the entry box that was being typed in is gone */
+  if(!firstEd){ hideKeys(); if(!active.host.isConnected) setActive(mainEd); }
 }
+window.solveEditor=()=>firstEd;
 function autoRun(){ ({deriv:runDeriv,integ:runInteg,alg:runAlg('solve'),mat:runMat('solve'),geo:runGeo})[SV.tool](); }
 window.solveShown=()=>{ buildSolve(); if(!SV.out[SV.tool]) autoRun(); if(firstEd) setActive(firstEd); };
 }

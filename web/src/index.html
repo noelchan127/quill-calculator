@@ -209,7 +209,7 @@ h1{font-size:15px;font-weight:600;margin:0;letter-spacing:.01em}
 @media (max-width:360px){.kgrid.sci .k .k1{font-size:12px}}
 /* Phones and portrait tablets: fit everything on one screen with the keypad always in reach.
    On the Graph and Solve tabs the keypad opens when you tap an entry box and can be hidden again. */
-@media (max-width:899px), (min-width:560px) and (max-height:500px) and (orientation:landscape){
+@media (max-width:899px), (min-width:520px) and (max-height:500px) and (orientation:landscape){
   .app{height:100%;min-height:480px;padding:8px 10px 10px;gap:8px;grid-template-rows:auto minmax(0,1fr) auto}
   .screen{min-height:0}
   .hist{min-height:36px;max-height:none}
@@ -317,9 +317,9 @@ h1{font-size:15px;font-weight:600;margin:0;letter-spacing:.01em}
 .srcurl{user-select:all;-webkit-user-select:all;font-weight:500}
 
 /* Phones held sideways: the display, graph or solver on the left, the whole keypad (8 × 7) on the right.
-   Graph and Solve use the full width until an entry box is tapped. The 560px minimum keeps this off an upright phone
+   Graph and Solve use the full width until an entry box is tapped. The 520px minimum keeps this off an upright phone
    whose on-screen keyboard has made the page wider than it is tall. JS uses the same query: see SIDE. */
-@media (min-width:560px) and (max-height:500px) and (orientation:landscape){
+@media (min-width:520px) and (max-height:500px) and (orientation:landscape){
   .app{--keysw:clamp(318px,50%,520px);max-width:none;min-height:0;padding:6px 8px;gap:6px 8px;
     grid-template-columns:minmax(0,1fr) var(--keysw);grid-template-rows:auto minmax(0,1fr)}
   .app[data-view="calc"]{grid-template-areas:"head keys" "screen keys"}
@@ -344,7 +344,7 @@ h1{font-size:15px;font-weight:600;margin:0;letter-spacing:.01em}
   .kgrid.sci .k:nth-child(n+28):nth-child(-n+30),.kgrid.num .k:nth-child(n+6):nth-child(-n+10){grid-row:5}
   .kgrid.sci .k:nth-child(n+31):nth-child(-n+33),.kgrid.num .k:nth-child(n+11):nth-child(-n+15){grid-row:6}
   .kgrid.sci .k:nth-child(n+34):nth-child(-n+36),.kgrid.num .k:nth-child(n+16):nth-child(-n+20){grid-row:7}
-  .app[data-view="graph"] .khide,.app[data-view="solve"] .khide{position:absolute;right:calc(100% + 9px);top:0;height:30px;margin:0;padding:0 10px;white-space:nowrap}
+  .app[data-view="graph"] .khide,.app[data-view="solve"] .khide{position:absolute;right:calc(100% + 9px);top:-1px;height:30px;margin:0;padding:0 10px;white-space:nowrap}
   .khide .kh-p{display:none} .khide .kh-l{display:inline}
   .app.kbd[data-view="graph"] header,.app.kbd[data-view="solve"] header{padding-right:66px}
 
@@ -358,16 +358,21 @@ h1{font-size:15px;font-weight:600;margin:0;letter-spacing:.01em}
   .app.kbd .ptools{top:5px;right:5px}
 
   /* solve: input on the left, answer and steps on the right; with the keypad open they stack beside it */
-  .app[data-view="solve"]{grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"head sbar" "sbody sbody"}
+  .app[data-view="solve"]{grid-template-columns:minmax(150px,1fr) auto;grid-template-areas:"head sbar" "sbody sbody"}
   .app.kbd[data-view="solve"]{grid-template-columns:minmax(0,1fr) var(--keysw);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"head keys" "sbar keys" "sbody keys"}
   .app[data-view="solve"] .solve{display:contents}
   .sbar{grid-area:sbar;min-width:0;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:0;border:0;border-radius:0;background:none;align-items:center}
   .sbar::-webkit-scrollbar{display:none}
   .sbar .btn{flex:1 0 auto;padding:5px 8px}
+  /* a strip that scrolls sideways fades out at the end where there is more (classes set by edgeFade) */
+  .fade-r{-webkit-mask-image:linear-gradient(to left,transparent,#000 34px);mask-image:linear-gradient(to left,transparent,#000 34px)}
+  .fade-l{-webkit-mask-image:linear-gradient(to right,transparent,#000 34px);mask-image:linear-gradient(to right,transparent,#000 34px)}
+  .fade-l.fade-r{-webkit-mask-image:linear-gradient(to right,transparent,#000 34px,#000 calc(100% - 34px),transparent);mask-image:linear-gradient(to right,transparent,#000 34px,#000 calc(100% - 34px),transparent)}
   .sbody{grid-area:sbody;min-width:0;padding:8px 10px;gap:8px}
   .app:not(.kbd) .sbody{display:grid;grid-template-columns:minmax(0,46fr) minmax(0,54fr);grid-template-rows:minmax(0,1fr);gap:14px;overflow:hidden}
   .app:not(.kbd) .sinput,.app:not(.kbd) .sout{overflow-y:auto}
   .app:not(.kbd) .sout>h3:first-child{margin-top:0}
+  .sout{contain:paint}   /* without this Chromium can paint black specks in the panel's rounded corners */
 
   /* menu: tabs down the left, contents on the right, using the full height */
   .tools{padding:6px}
@@ -380,13 +385,31 @@ h1{font-size:15px;font-weight:600;margin:0;letter-spacing:.01em}
   #tclose .cl-t{display:none} #tclose .cl-x{display:inline}
   .tbody{flex:1;min-width:0;padding:10px 12px}
   .stat{grid-template-columns:1fr 1fr} .stat textarea{min-height:120px}
+  .trow.seg{flex-direction:row;align-items:flex-start;gap:6px}
+  .trow.seg>.lab{flex:0 0 108px;min-width:0;padding-top:5px;color:inherit;font-weight:400}
+  .opts{display:flex;flex-wrap:wrap;gap:5px}
+  .opts .btn{padding:4px 9px;font-size:12.5px;line-height:inherit}
 }
-@media (min-width:560px) and (max-width:760px) and (max-height:500px) and (orientation:landscape){.k .k1{font-size:12px} .k.mod .k1{font-size:11px} .k .k2{font-size:9px} .keys.shift .k.has2 .k2{font-size:10px}}
-/* ...and with the phone's own keyboard open, which leaves only a strip: keep just the boxes being filled in */
-@media (min-width:560px) and (max-height:240px) and (orientation:landscape){
-  .app[data-view="solve"] header,.app[data-view="graph"] header,.sbar,.thead,.win .presets,.app[data-view="graph"] .ptools{display:none}
-  .app[data-view="solve"]:not(.kbd){grid-template-rows:minmax(0,1fr);grid-template-areas:"sbody sbody"}
-  .win{top:4px}
+@media (min-width:520px) and (max-width:760px) and (max-height:500px) and (orientation:landscape){.k .k1{font-size:12px} .k.mod .k1{font-size:11px} .k .k2{font-size:9px} .keys.shift .k.has2 .k2{font-size:10px}}
+@media (min-width:520px) and (max-width:590px) and (max-height:500px) and (orientation:landscape){
+  .app{--keysw:306px}
+  .k .k1{font-size:11.5px} .k.mod .k1{font-size:10.5px}
+  .tabs button{font-size:12px;padding:6px 2px}
+  .app[data-view="graph"] .khide,.app[data-view="solve"] .khide{font-size:11px;padding:0 6px}
+  .app.kbd[data-view="graph"] header,.app.kbd[data-view="solve"] header{padding-right:52px}
+  .app.kbd .ptools .btn{min-width:26px;padding:4px 5px;font-size:12px}
+  .keys.shift .k.has2 .k2{font-size:9.5px}
+}
+/* A strip this short is either split-screen, where the page keeps a usable height and scrolls... */
+@media (min-width:520px) and (max-height:240px) and (orientation:landscape){
+  .app{min-height:272px}
+  /* ...or the phone's own keyboard is open (html.typing, set in the script): keep just the boxes being filled in */
+  .typing .app{min-height:0}
+  .typing .app[data-view="solve"] header,.typing .app[data-view="graph"] header,.typing .sbar,.typing .ttabs,.typing .ttitle,.typing .win .presets,.typing .app[data-view="graph"] .ptools{display:none}
+  .typing .app[data-view="solve"]:not(.kbd){grid-template-rows:minmax(0,1fr);grid-template-areas:"sbody sbody"}
+  .typing .win{top:4px}
+  .typing .thead{flex-basis:auto;padding:6px}
+  .typing .stat textarea{align-self:start;min-height:0;height:calc(100vh - 36px)}
 }
 </style>
 </head>
@@ -1251,12 +1274,19 @@ class Editor{
 }
 function setActive(ed){ const prev=active; active=ed; if(prev&&prev!==ed&&prev.host.isConnected) prev.render(); ed.render(); }
 /* Which layout the page's CSS is using; these two queries match the ones in the style sheet. */
-const WIDE='(min-width:900px) and (min-height:500.02px)', SIDE='(min-width:560px) and (max-height:500px) and (orientation:landscape)';
+const WIDE='(min-width:900px) and (min-height:500.02px)', SIDE='(min-width:520px) and (max-height:500px) and (orientation:landscape)';
 function layoutName(){ return matchMedia(SIDE).matches?'sideways':matchMedia(WIDE).matches?'wide':'narrow'; }
 function keepInView(e){ if(e&&e.isConnected&&e.getClientRects().length&&typeof e.scrollIntoView==='function') e.scrollIntoView({block:'nearest',inline:'nearest'}); }
 /* On phones the Graph and Solve tabs hide the keypad until an entry box is tapped. */
-function showKeys(){ const a=document.getElementById('app'); if(a&&!a.classList.contains('kbd')){ a.classList.add('kbd'); if(typeof drawSoon==='function') drawSoon(); if(active&&active!==mainEd) keepInView(active.host); } }
-function hideKeys(){ const a=document.getElementById('app'); if(a&&a.classList.contains('kbd')){ a.classList.remove('kbd'); if(typeof drawSoon==='function') drawSoon(); } }
+function showKeys(){ const a=document.getElementById('app'); if(!a) return;
+  if(!a.classList.contains('kbd')){ if(layoutName()!=='wide') closeWin(); a.classList.add('kbd'); drawSoon(); }
+  if(active&&active!==mainEd) keepInView(active.host); }
+function hideKeys(){ const a=document.getElementById('app'); if(a&&a.classList.contains('kbd')){ a.classList.remove('kbd'); drawSoon(); } }
+/* Marks a strip that scrolls sideways with fade-l / fade-r while there is more to see at that end. */
+function edgeFade(e){
+  const f=()=>{ e.classList.toggle('fade-l',e.scrollLeft>2); e.classList.toggle('fade-r',e.scrollWidth-e.clientWidth-e.scrollLeft>2); };
+  e.addEventListener('scroll',f,{passive:true}); new ResizeObserver(f).observe(e); e._fade=f; f();
+}
 
 /* ---------- calculator ---------- */
 const hist=[]; let shift=false, stoPending=false, hyp=false;
@@ -1321,6 +1351,7 @@ function short(v){
   return '';
 }
 function updStatus(){
+  const strip=$('.status');
   const a=S.ang.toUpperCase();
   $('#angleChip').textContent=a;
   const k=$('#kAngle'); if(k) k.querySelector('.k1').textContent=a;
@@ -1329,11 +1360,12 @@ function updStatus(){
   $('#cplxChip').textContent=S.cplx?'CPLX on':'CPLX off'; $('#cplxChip').classList.toggle('on',S.cplx);
   $('#stoChip').hidden=!stoPending; $('#hypChip').hidden=!hyp;
   $('#vars').textContent=['A','B','C','D','x','y','M'].filter(n=>V[n]!==0).map(n=>n+' = '+short(V[n])).join('   ');
+  if(strip._fade) strip._fade();
 }
 function setting(k,v){ S[k]=v; renderHist(); drawSoon(); save(); }
 function equals(){
   if(active.onEnter) return active.onEnter();
-  if(active!==mainEd){ const i=fns.findIndex(o=>o.ed===active); if(i>=0&&fns[i+1]) setActive(fns[i+1].ed); return; }
+  if(active!==mainEd){ const i=fns.findIndex(o=>o.ed===active); if(i>=0&&fns[i+1]){ setActive(fns[i+1].ed); keepInView(active.host); } return; }
   if(!mainEd.root.length) return;
   try{ const row=clone(mainEd.root), v=evaluate(row); pushHist(row,row,v,ser(row)); mainEd.set([]); }
   catch(e){ showErr(e); }
@@ -1739,7 +1771,7 @@ function renderTools(){
 }
 
 /* ---------- graphing ---------- */
-const fns=[]; let view={x0:-10,x1:10,y0:-7,y1:7}, viewLoaded=false, W=0,H=0,dpr=1, pois=[], trace=null, samples=[];
+const fns=[]; let view={x0:-10,x1:10,y0:-7,y1:7}, viewLoaded=false, W=0,H=0,vW=0,vH=0,winHold=false,dpr=1, pois=[], trace=null, samples=[];
 const cv=$('#plot'), ctx=cv.getContext('2d'), ov=$('#over'), octx=ov.getContext('2d');
 const X=x=>(x-view.x0)/(view.x1-view.x0)*W, Y=y=>H-(y-view.y0)/(view.y1-view.y0)*H;
 const realOf=f=>{ let y; try{ y=num(f()); }catch(e){ return NaN; } return isN(y)?y:NaN; };
@@ -1921,8 +1953,8 @@ function zoomAt(px,py,k){
   view={x0:cx0-(cx0-view.x0)*k,x1:cx0+(view.x1-cx0)*k,y0:cy-(cy-view.y0)*k,y1:cy+(view.y1-cy)*k};
   trace=null; draw(); save();
 }
-function home(){ const yh=10*H/W; view={x0:-10,x1:10,y0:-yh,y1:yh}; trace=null; draw(); save(); }
-function square(){ const cy=(view.y0+view.y1)/2, yh=(view.x1-view.x0)/W*H/2; view.y0=cy-yh; view.y1=cy+yh; trace=null; draw(); save(); }
+function home(){ sized(); const yh=10*H/W; view={x0:-10,x1:10,y0:-yh,y1:yh}; trace=null; draw(); save(); }
+function square(){ sized(); const cy=(view.y0+view.y1)/2, yh=(view.x1-view.x0)/W*H/2; view.y0=cy-yh; view.y1=cy+yh; trace=null; draw(); save(); }
 
 const ptrs=new Map(); let moved=0, pinchD=0;
 const rel=e=>{ const r=ov.getBoundingClientRect(); return {x:e.clientX-r.left,y:e.clientY-r.top}; };
@@ -1950,7 +1982,9 @@ ov.addEventListener('wheel',e=>{ e.preventDefault(); const q=rel(e); zoomAt(q.x,
 $('#zin').onclick=()=>zoomAt(W/2,H/2,1/1.5);
 $('#zout').onclick=()=>zoomAt(W/2,H/2,1.5);
 $('#zhome').onclick=home;
-$('#zwin').onclick=()=>{ $('#win').classList.toggle('open'); syncWin(); };
+/* on a phone the keypad and the Window box don't both fit, so opening one closes the other */
+$('#zwin').onclick=()=>{ if(closeWin()) return; hideKeys(); $('#win').classList.add('open'); syncWin(); };
+function closeWin(){ const w=$('#win'); if(!w.classList.contains('open')) return false; w.classList.remove('open'); winHold=false; fitView(); drawSoon(); return true; }
 $('#pSquare').onclick=square;
 $('#pTrig').onclick=()=>{ const r=S.ang==='deg'?360:S.ang==='grad'?400:2*Math.PI; view={x0:-r,x1:r,y0:-2,y1:2}; trace=null; draw(); save(); };
 const WIN={wx0:'x0',wx1:'x1',wy0:'y0',wy1:'y1'};
@@ -1958,17 +1992,24 @@ function syncWin(){ if(!$('#win').classList.contains('open')) return; for(const 
 for(const id in WIN) $('#'+id).addEventListener('change',e=>{
   const v=parseFloat(e.target.value.replace(/−/g,'-')), nv={...view,[WIN[id]]:v};
   const wide=(a,b)=>b-a>1e-9*Math.max(1,Math.abs(a),Math.abs(b));
-  if(Number.isFinite(v)&&Math.abs(v)<1e15&&wide(nv.x0,nv.x1)&&wide(nv.y0,nv.y1)){ view=nv; trace=null; draw(); save(); } else syncWin();
+  if(Number.isFinite(v)&&Math.abs(v)<1e15&&wide(nv.x0,nv.x1)&&wide(nv.y0,nv.y1)){ if(W!==vW) sized(); view=nv; trace=null; draw(); save(); } else syncWin();
 });
 
+/* vW × vH is the plot size that view's limits belong to. When the plot changes size (the phone is turned, the keypad opens)
+   the x range stays and y follows, so the curves keep their shape. While limits are being typed in the Window box (winHold)
+   nothing moves: the phone's keyboard shrinks the plot then, and it gets its size back when the keyboard closes. */
+function sized(){ winHold=false; vW=W; vH=H; }
+function fitView(){
+  if(winHold||!W||!H) return;
+  if(vW&&vH&&(vH!==H||vW!==W)){ const cy=(view.y0+view.y1)/2, yh=(view.y1-view.y0)/vH*H*vW/W/2; view.y0=cy-yh; view.y1=cy+yh; }
+  vW=W; vH=H;
+}
 function resize(){
   const r=$('#plotwrap').getBoundingClientRect(); if(!r.width||!r.height) return;
-  const oldW=W, oldH=H, first=!W; dpr=window.devicePixelRatio||1; W=r.width; H=r.height;
+  const first=!W; dpr=window.devicePixelRatio||1; W=r.width; H=r.height;
   for(const c of [cv,ov]){ c.width=Math.round(W*dpr); c.height=Math.round(H*dpr); }
   if(first&&!viewLoaded){ home(); return; }
-  /* same x range, and y follows so the curves keep their shape when the phone is turned or the keypad opens.
-     Not while the Window box is open: the phone's keyboard shrinks the plot then, and the limits being typed must stay put. */
-  if(!$('#win').classList.contains('open')&&oldW&&oldH&&(oldH!==H||oldW!==W)){ const cy=(view.y0+view.y1)/2, yh=(view.y1-view.y0)/oldH*H*oldW/W/2; view.y0=cy-yh; view.y1=cy+yh; }
+  fitView();
   draw();
 }
 new ResizeObserver(resize).observe($('#plotwrap'));
@@ -1977,9 +2018,32 @@ new ResizeObserver(resize).observe($('#plotwrap'));
   new ResizeObserver(()=>{ if(pinned) h.scrollTop=h.scrollHeight; }).observe(h); }
 /* rotating the phone or crossing the phone/desktop width can reveal the history or editors that were laid out while hidden */
 let wasLayout=layoutName();
-addEventListener('resize',()=>{ const w=layoutName(); if(histStale) renderHist(); if(w!==wasLayout){ wasLayout=w; mainEd.render(); fns.forEach(o=>o.ed.render()); keepInView(active.host); }
+addEventListener('resize',()=>{ const w=layoutName(); if(histStale) renderHist();
+  if(w!==wasLayout){ wasLayout=w; mainEd.render(); fns.forEach(o=>o.ed.render());
+    /* the box being typed in may have no place in the new layout: move to one that does */
+    if(!active.host.getClientRects().length){ const v=$('#app').dataset.view, e=v==='graph'?fns[0]&&fns[0].ed:v==='solve'?window.solveEditor&&window.solveEditor():mainEd; if(e) setActive(e); }
+    else active.render();
+    keepInView(active.host); }
+  if(!isBox(document.activeElement)) document.documentElement.classList.remove('typing');
   /* the phone's own keyboard has just taken most of the screen: keep the box being filled in on it */
-  const f=document.activeElement; if(w==='sideways'&&f&&f.matches('input,textarea')) keepInView(f); });
+  else if(w==='sideways') keepInView(document.activeElement); });
+/* Number and text boxes bring up the phone's own keyboard, so the calculator's keypad makes way for it. Both changes wait until
+   the tap is over: moving things under the finger would make it miss. */
+function isBox(e){ return !!(e&&e.matches&&e.matches('input,textarea')); }
+let typeT=0;
+document.addEventListener('focusin',e=>{ const b=e.target; if(!isBox(b)) return;
+  clearTimeout(typeT); document.documentElement.classList.add('typing');
+  if($('#win').contains(b)) winHold=true;
+  if($('#app').contains(b)) setTimeout(()=>{ hideKeys(); if(document.activeElement===b) keepInView(b); },0); });
+document.addEventListener('focusout',()=>{ clearTimeout(typeT); typeT=setTimeout(()=>{ if(!isBox(document.activeElement)) document.documentElement.classList.remove('typing'); },400); });
+edgeFade($('.status'));
+/* Android's Back button and gesture: close whatever is open on top; false lets the app itself close. */
+window.appBack=()=>{
+  if(!$('#tools').hidden){ closeTools(); return true; }
+  if($('#app').dataset.view==='graph'&&closeWin()) return true;
+  if($('#khide').getClientRects().length){ hideKeys(); return true; }
+  return false;
+};
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{ drawSoon(); if(S.theme==='system') tellPlatformTheme(); });
 new MutationObserver(drawSoon).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
 
@@ -2033,7 +2097,7 @@ buildFnList();
 }
 
 function setView(v){
-  $('#app').dataset.view=v; hideKeys();
+  closeWin(); $('#app').dataset.view=v; hideKeys();
   $('#tabCalc').setAttribute('aria-selected',v==='calc'); $('#tabGraph').setAttribute('aria-selected',v==='graph'); $('#tabSolve').setAttribute('aria-selected',v==='solve');
   if(v==='solve'){ if(window.solveShown) solveShown(); if(histStale) renderHist(); }
   else if(v==='graph'){ if(active===mainEd&&fns[0]) setActive(fns[0].ed); fns.forEach(o=>o.ed.render()); resize(); }
