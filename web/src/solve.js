@@ -574,7 +574,13 @@ const FIG={
     body+=svgT(x+dl/2,y+dh+16,'l = '+g8(l),'middle')+svgT(x-7,y+dh/2+4,'h = '+g8(h),'end')+svgT(Math.max((F[2][0]+B[2][0])/2+8,x+dl/2+txtW('l = '+g8(l))/2+10),(F[2][1]+B[2][1])/2+10,'w = '+g8(w));
     return svgWrap(x+dl+dx+20,dh+dy+36,body,'Cuboid',f.stretched); }
 };
-if(typeof module!=='undefined') module.exports={agrees,derivCheck,plainNum,casStr,parseCAS,astStr,P,casRow,D,sameFn,evalAst,intRule,splitConst,rref,fdet,parseCell,fr,fstr,GEO,geoNum,triAngle,triSvg,FIG,svgWrap,A,listOf,splitTop,fmulM,identF,frow};
+/* does differentiating F (text from the engine) give back g? seen: how many points could be compared */
+function antiCheck(F,g,v){
+  let seen=0; try{ const FA=parseCAS(F), chk=x=>{ const h=1e-5, d=(evalAst(FA,{[v]:x+h})-evalAst(FA,{[v]:x-h}))/(2*h), y=g(x); if(!Number.isFinite(d)||!Number.isFinite(y)) return true; seen++; return Math.abs(d-y)<1e-4*(1+Math.abs(y)); };
+    let ok=[0.41,1.27,2.3].every(chk); if(ok&&!seen) ok=SAME_AT.every(chk); return {ok,seen};
+  }catch(e){ return {ok:false,seen}; }
+}
+if(typeof module!=='undefined') module.exports={antiCheck,agrees,derivCheck,plainNum,casStr,parseCAS,astStr,P,casRow,D,sameFn,evalAst,intRule,splitConst,rref,fdet,parseCell,fr,fstr,GEO,geoNum,triAngle,triSvg,FIG,svgWrap,A,listOf,splitTop,fmulM,identF,frow};
 
 /*UI*/
 if(typeof document!=='undefined'){
@@ -616,16 +622,21 @@ function renderOut(){
   }
   if(res.note) o.appendChild(el('p','snote',res.note));
 }
-const guard=(tool,f)=>()=>{ try{ show(tool,f()); }catch(e){ show(tool,{error:e instanceof SolveError||e instanceof CalcError?(e instanceof CalcError?'Check the expression: something is missing or out of place.':e.message):'The algebra engine could not handle this input ('+(e.message||'unknown error')+').'}); } };
+const guard=(tool,f)=>()=>{ try{ show(tool,f()); }catch(e){ show(tool,{error:e instanceof SolveError||e instanceof CalcError?(e instanceof CalcError?(e.kind==='slow'?'This would take too long to work out. Try simpler limits or a smaller range.':'Check the expression: something is missing or out of place.'):e.message):'The algebra engine could not handle this input ('+(e.message||'unknown error')+').'}); } };
 const onlyX=row=>{ try{ const f=compile(ser(row)); return !f.eq; }catch(e){ return false; } };
 const ORD=['','First','Second','Third','Fourth'];
 
 const runDeriv=guard('deriv',()=>{
   needLib(); const st=SV.d, v=st.v; PV=v; let cur=casStr(st.row), ast=parseCAS(cur); const input=P(ast), steps=[]; let missing=false, corrected=false, unsure=false;
   for(let k=1;k<=st.n;k++){
-    let res=NJ('diff('+cur+','+v+')').toString(), rAst=parseCAS(res), s=[], mine=null;
+    let res=null, rAst=null, s=[], mine=null;
+    try{ res=NJ('diff('+cur+','+v+')').toString(); rAst=parseCAS(res); }catch(e){ res=null; }   /* it overflows on some plain sums, such as 1/(x+3) + 4/(x+1) */
     try{ mine=D(ast,v,s); }catch(e){ s=null; }
-    if(s&&!sameFn(mine,rAst,v)&&!(free(rAst,v)&&Math.abs(evalAst(mine,{[v]:0.37})-evalAst(rAst,{}))<1e-9)){
+    if(!res){
+      if(!s||derivCheck(ast,mine,v)==='bad') throw new SolveError('The algebra engine could not differentiate this.');
+      rAst=mine; try{ const t=parseCAS(NJ(astStr(mine)).toString()); if(derivCheck(ast,t,v)==='ok') rAst=t; }catch(e){}
+      res=astStr(rAst); corrected=true;
+    }else if(s&&!sameFn(mine,rAst,v)&&!(free(rAst,v)&&Math.abs(evalAst(mine,{[v]:0.37})-evalAst(rAst,{}))<1e-9)){
       /* the steps and the engine disagree: keep whichever passes a numerical check (the engine is sometimes wrong) */
       if(derivCheck(ast,rAst,v)==='bad'&&derivCheck(ast,mine,v)==='ok'){
         let best=mine; try{ const t=parseCAS(NJ(astStr(mine)).toString()); if(derivCheck(ast,t,v)==='ok') best=t; }catch(e){}
@@ -641,11 +652,17 @@ const runDeriv=guard('deriv',()=>{
   return {blocks:[{title:'Result',row:eqRow([{t:'frac',a:dn,b:dd},...paren(input)],out),send:out,graph:v==='x'&&onlyX(out)}],steps,note:unsure?'Warning: a numerical check of this result did not match the derivative. Treat it with caution.':missing?'':corrected?'Each step was checked numerically.':'Each step was checked numerically against the engine’s answer.'};
 });
 
+/* a value the numerical integrator can't vouch for counts as none, so the messages about diverging integrals below apply */
+const numInt=(g,a,b)=>{ try{ return integrateAny(g,a,b); }catch(e){ if(e.kind==='conv') return NaN; throw e; } };
 const runInteg=guard('integ',()=>{
   needLib(); const st=SV.i, v=st.v; PV=v; const expr=casStr(st.row), ast=parseCAS(expr), input=P(ast);
   const hasB=st.lo.length||st.hi.length; if(hasB&&!(st.lo.length&&st.hi.length)) throw new SolveError('Fill in both limits, or leave both empty for an indefinite integral.');
   const g=x=>evalAst(ast,{[v]:x});
   let F=null; try{ const r=NJ('integrate('+forInt(expr)+','+v+')').toString(); if(!/integrate|defint/.test(r)) F=r; }catch(e){}
+  /* The engine gets some antiderivatives wrong (x·eˣ/(x + 1), eˣ·x·cos x): differentiate its answer numerically and drop one that
+     doesn't give back the integrand. Small test points first; if nothing is defined there, the wider SAME_AT points. */
+  let seen=0;
+  if(F){ const c=antiCheck(F,g,v); seen=c.seen; if(!c.ok) F=null; }
   const blocks=[], steps=[]; let note='';
   /* a sum is bracketed, so ∫(3x + sin(x)) dx isn't read as 3x + ∫sin(x) dx */
   const intHead=(lo,hi)=>[{t:'int',lo:lo||[],hi:hi||[],a:ast.k==='add'?paren(input):input,indef:!lo&&!hi,dv:v}];
@@ -654,17 +671,14 @@ const runInteg=guard('integ',()=>{
     const terms=ast.k==='add'?ast.a:[ast];
     if(terms.length>1) steps.push({label:'Sum rule: integrate each term separately',row:input});
     terms.forEach(t=>{
-      const {neg,cs,core}=splitConst(t,v); let r; try{ r=NJ('integrate('+forInt(astStr(t))+','+v+')').toString(); }catch(e){ return; } if(/integrate/.test(r)) return;
+      const {neg,cs,core}=splitConst(t,v); let r; try{ r=NJ('integrate('+forInt(astStr(t))+','+v+')').toString(); }catch(e){ return; } if(/integrate/.test(r)||!antiCheck(r,x=>evalAst(t,{[v]:x}),v).ok) return;
       steps.push({label:(cs.length||neg?'Constant multiple rule, then ':'')+intRule(core,v),row:eqRow([{t:'int',lo:[],hi:[],a:P(t),indef:true,dv:v}],casRow(r))});
     });
     steps.push({label:'Combine and add the constant of integration',row:[...out,C('+'),C('C')]});
-    /* small test points first; if the integrand isn't defined at any of them, the wider SAME_AT points (one must be checked) */
-    let seen=0; const chk=x=>{ const h=1e-5, d=(evalAst(FA,{[v]:x+h})-evalAst(FA,{[v]:x-h}))/(2*h), y=g(x); if(!Number.isFinite(d)||!Number.isFinite(y)) return true; seen++; return Math.abs(d-y)<1e-4*(1+Math.abs(y)); };
-    let ok=[0.41,1.27,2.3].every(chk); if(ok&&!seen) ok=SAME_AT.every(chk);
-    note=!seen?'This result could not be checked numerically.':ok?'Checked: differentiating the result numerically gives back the integrand.':'Warning: a numerical check of this result did not match the integrand. Treat it with caution.';
+    note=!seen?'This result could not be checked numerically.':'Checked: differentiating the result numerically gives back the integrand.';
     if(!hasB) blocks.push({title:'Result',row:eqRow(intHead(),[...out,C('+'),C('C')]),send:out,graph:v==='x'&&onlyX(out)});
     else{
-      const a=casStr(st.lo), b=casStr(st.hi), num=integrateAny(g,evalAst(parseCAS(a),{}),evalAst(parseCAS(b),{}));
+      const a=casStr(st.lo), b=casStr(st.hi), num=numInt(g,evalAst(parseCAS(a),{}),evalAst(parseCAS(b),{}));
       let ex=null; if(!/Infinity/.test(a+b)){ try{ ex=NJ('('+NJ(F,{[v]:'('+b+')'}).toString()+')-('+NJ(F,{[v]:'('+a+')'}).toString()+')').toString(); }catch(e){} }
       const exv=ex&&decOf(ex), good=exv!==null&&exv!==undefined&&ex&&Math.abs(exv-num)<1e-6*(1+Math.abs(num));
       if(!good&&!Number.isFinite(num)) throw new SolveError('The integral could not be evaluated over these limits: it may diverge, or the integrand may be undefined somewhere between them.');
@@ -675,8 +689,8 @@ const runInteg=guard('integ',()=>{
     }
   }else{
     if(!hasB) throw new SolveError('No closed-form antiderivative was found for this integrand. Add limits to get a numerical value.');
-    const a=casStr(st.lo), b=casStr(st.hi), num=integrateAny(g,evalAst(parseCAS(a),{}),evalAst(parseCAS(b),{}));
-    if(!Number.isFinite(num)) throw new SolveError('The integral could not be evaluated over these limits.');
+    const a=casStr(st.lo), b=casStr(st.hi), num=numInt(g,evalAst(parseCAS(a),{}),evalAst(parseCAS(b),{}));
+    if(!Number.isFinite(num)) throw new SolveError('The integral could not be evaluated over these limits: it may be infinite, or the integrand may be undefined somewhere between them.');
     blocks.push({title:'Result (numerical)',row:eqRow(intHead(P(parseCAS(a)),P(parseCAS(b))),decRow(num)),send:decRow(num)});
     note='No closed-form antiderivative was found, so this value was computed numerically.';
   }
@@ -847,6 +861,7 @@ function funcSolve(pa,v){
   /* The algebra library is not asked here: for non-polynomial equations it only returns rough fractions (which
      were discarded anyway), it is slow, and it tries to compile code with eval, which the apps' security policy blocks. */
   const old=V.x; let found=[]; try{ found=solve(()=>fx(V.x),()=>0); }finally{ V.x=old; }
+  if(found.all||found.range) throw new SolveError('This holds for '+(found.all?'every':'a whole range of')+' '+v+', not just for separate values.');
   const nice=x=>{ const e=exactRow(x,'π sqrt'); if(e) return {row:e,dec:false};
     let r=ratApprox(x,12,1e-9); if(r&&r[1]>1) return {row:frow(fr(r[0],r[1])),dec:false}; if(r) return {row:decRow(r[0]),dec:true};
     r=ratApprox(x/Math.PI,12,1e-9); if(r){ const nu=[...(Math.abs(r[0])===1?[]:chars(Math.abs(r[0]))),C('π')], b=r[1]===1?nu:[{t:'frac',a:nu,b:chars(r[1])}]; return {row:r[0]<0?[C('−'),...b]:b,dec:false}; }

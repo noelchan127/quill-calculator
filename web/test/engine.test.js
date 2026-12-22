@@ -202,5 +202,22 @@ check('decRow never shows Infinity×10^NaN', text(E.decRow(Infinity)), '∞');
 { const f = Sv.parseCAS('acos(5*x)*3'), eng = Sv.parseCAS(R('NJ("diff(acos(5*x)*3,x)").toString()'));
   check('derivCheck sees inside a narrow domain', [Sv.derivCheck(f, eng, 'x'), Sv.derivCheck(f, Sv.D(f, 'x', []), 'x')], ['bad', 'ok']); }
 
+/* ---- after 1.2.0: integrals, slopes and equations that used to give confident wrong answers ---- */
+mode({ ang: 'rad', cplx: false });
+for (const bad of ['int(1/x,0,1)', 'int(1/x,−1,1)', 'int(1/x^2,−1,1)', 'int(1/x,1,∞)', 'int(sin(x),0,∞)', 'int(x,0,∞)', 'int(sin(x)/x,0,∞)', 'int(tan(x),0,π)']) check(bad + ' has no reliable value', ev(bad), 'ERR:conv');
+check('∫√(5−x) to ∞ leaves the domain', ev('int(sqrt(5−x),0,∞)'), 'ERR:math');
+for (const [s, w] of [['int(1/x^2,1,∞)', 1], ['int(x^2e^(−x),0,∞)', 2], ['int(e^x/(1+e^x)^2,−∞,∞)', 1], ['int(e^(−(x−3)^2),0,10000)', 1.772434273712], ['int(1/sqrt(x),0,1)', 2], ['int(ln(x),0,1)', -1], ['int(floor(x),0,10)', 45], ['int(cos(100x),0,1)', Math.sin(100) / 100], ['int(sin(x),0,2π)', 0], ['int(int(x,0,x),0,2)', 4 / 3]]) check(s, ev(s), near(w, 1e-8));
+check('small integrals keep their accuracy', ev('int(6.6×10^(−34)sin(9x),0,1)') / 6.6e-34, near((1 - Math.cos(9)) / 9));
+for (const [s, w] of [['diff(sin(x),1000000)', Math.cos(1e6)], ['diff(ln(x),0.0001)', 1e4], ['diff(1/x,0.001)', -1e6], ['diff(sqrt(x),0.0005)', 0.5 / Math.sqrt(0.0005)], ['diff(x^2,3)', 6], ['diff(cos(x),0)', 0], ['diff(5,2)', 0], ['diff(x abs(x),0)', 0], ['diff(x^3/7,1)', 3 / 7]]) check(s, ev(s), near(w, 1e-8));
+for (const bad of ['diff(abs(x),0)', 'diff(1/x,0)', 'diff(floor(x),2)', 'diff(ln(x),−1)', 'diff(sqrt(x),0)']) check(bad + ' has no slope there', ev(bad), 'ERR:math');
+check('lim e^x/x² at ∞', ev('lim(e^x/x^2,∞)'), Infinity);
+const roots = w => got => got && Array.isArray(got.sol) && !got.sol.all && !got.sol.range && got.sol.length === w.length && got.sol.every((v, i) => Math.abs(v - w[i]) <= 1e-7 * Math.abs(w[i]));
+for (const [s, w] of [['e^x=0', []], ['tanh(x)=1', []], ['e^(−x^2)=0', []], ['sqrt(x^2+1)=x', []], ['x^2+10^(−10)=0', []], ['x=1×10^(9)', [1e9]], ['0.0000001x=1', [1e7]], ['x=1×10^(−12)', [1e-12]], ['ln(x)=−30', [Math.exp(-30)]], ['log(x)=8', [1e8]], ['x^2−10^(6)x+1=0', [1.000000000001e-6, 999999.999999]], ['(x−3)^2=10^(−8)', [2.9999, 3.0001]], ['(x−1)^4=0', [1]], ['e^x=x+1', [0]], ['cosh(x)=1', [0]], ['x^10=0', [0]], ['x^3=x', [-1, 0, 1]]]) check(s, ev(s), roots(w));
+check('1 − cos x = 0 finds 0 and 2π', ev('1−cos(x)=0').sol.filter(v => v >= 0 && v < 7).map(v => +v.toFixed(6)), [0, 6.283185]);
+for (const s of ['abs(x)=x', 'floor(x)=2', 'max(x,1)=1']) check(s + ' holds over a range', shown(s), 'true for a range of x');
+{ const anti = src => Sv.antiCheck(R('NJ(' + JSON.stringify('integrate(' + src + ',x)') + ').toString()'), x => Sv.evalAst(Sv.parseCAS(src), { x }), 'x').ok;
+  check('wrong antiderivative of x·e^x·4/(x+1) is caught', anti('(x*exp(x))*(4/(x+1))'), false);
+  check('right antiderivative of x·e^x is accepted', anti('x*exp(x)'), true); }
+
 console.log(pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);
