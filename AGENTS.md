@@ -43,11 +43,12 @@ Read this first, whichever AI tool you are (Claude, Codex, Gemini, etc.). `CLAUD
 
 ## For the next release
 - Changed since 1.2.0 (for the release notes): fonts @fontsource/ibm-plex-sans and @fontsource/stix-two-text 5.3.0 to 5.3.1; Android Gradle Plugin 8.7.3 to 8.13.2 and Gradle 8.14.3 to 8.14.9 (Dependabot #5, #6). GitHub Actions updates (#4) are build-only and don't go in the notes.
-- Owner's request: optimise the Android app's landscape view (phones held sideways), then test it on several phone sizes before release.
+- New sideways layout for phones (for the release notes): keypad always whole on the right, display/graph/solver on the left; menu tabs down the side; usable with the phone's own keyboard open. Also: graphs keep their shape when the phone is turned or the keypad opens; typed Window limits no longer shift when the phone's keyboard opens or closes; a tapped entry box is scrolled into view above the keypad; Android 9+ colours the strip beside the camera cutout. On `testing`, awaiting the owner's check on his phone; add a sideways screenshot to `README.md` at release.
 
 ## Gotchas
 - Keep the Android package id, the Windows identifier (`io.github.noelchan127.calculator`) and the storage key `natcalc-v1` unchanged: updates and saved settings depend on them, whatever the app is called.
 - The algebra engine (nerdamer) is sometimes wrong (derivatives, simplify, factor). `derivCheck` and `agrees` in `solve.js` check its answers numerically before they are shown; keep these checks. `NJ.solveEquations` rewrites the array it is given, so pass a copy.
+- The page has three layouts: narrow, wide (desktop, 900px and up) and sideways (phones in landscape). The media queries in `index.html` and `SIDE`/`WIDE` in its script must match. The sideways one needs 560px of width so that an upright phone with its keyboard open doesn't switch to it. Check changes at about 592×312, 770×316 and 915×364, with a height of about 130 for the phone's keyboard.
 - Don't find HTML tags with regular expressions in `web/build.py` (or elsewhere): GitHub CodeQL flags it as "Bad HTML filtering regexp". Use `html.parser`, as `inline_blocks` does.
 - Use `gh api` (REST) rather than GraphQL `gh` commands, which may be blocked in agent sessions.
 - Android release signing uses repository secrets; never print or commit them.
