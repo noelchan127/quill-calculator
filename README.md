@@ -32,8 +32,8 @@ but please forgive me if I'm slow to respond.
   - *Derivative:* any order, step by step through the power, product, quotient and chain rules.
   - *Integral:* indefinite or between limits, checked by differentiating the answer.
   - *Algebra:* solve equations and systems, simplify, expand and factor.
-  - Answers from the algebra engine are checked numerically before they are shown, and replaced or flagged if
-    they don't pass.
+  - Answers from the algebra engine are checked numerically before they are shown, and replaced or left
+    out if they don't pass.
   - *Matrix:* determinant, inverse, transpose, row reduction, rank, eigenvalues, A + B, A − B, A·B and
     A·x = B, all in exact fractions.
   - *Geometry:* triangle solver and Pythagoras, isosceles triangle, circle, sector and arc, rectangle,
@@ -63,6 +63,15 @@ On a phone they share one screen, with Calculate, Graph and Solve tabs:
     <td valign="top"><img src="docs/screenshots/android-geometry.png" alt="Triangle solver with a drawing and steps" width="260"></td>
     <td valign="top"><img src="docs/screenshots/android-shapes.png" alt="The list of geometry shapes" width="260"></td>
     <td valign="top"><img src="docs/screenshots/android-settings.png" alt="Settings menu" width="260"></td>
+  </tr>
+</table>
+
+Held sideways, the whole keypad sits beside the display, and graphs get the full height:
+
+<table>
+  <tr>
+    <td valign="top"><img src="docs/screenshots/android-sideways-calculate.png" alt="Calculate tab with the phone held sideways: display on the left, keypad on the right" width="400"></td>
+    <td valign="top"><img src="docs/screenshots/android-sideways-graph.png" alt="Graph tab with the phone held sideways: functions on the left, plot on the right" width="400"></td>
   </tr>
 </table>
 
@@ -98,6 +107,9 @@ the file anywhere else, delete it and download it from here instead.
   which has no "/" key, so fractions and mixed numbers (3/4, 1 1/2) can't be typed there on Android. Enter them
   as decimals instead (0.75, 1.5).
   Fractions work when typing on a computer keyboard.
+- **Some integrals to infinity:** ones that keep swinging all the way, such as ∫ sin(x)/x from 0 to ∞, say "No reliable
+  answer" even when an exact value exists.
+- **Equations are solved numerically** for x between −10¹² and 10¹² (polynomials in Solve are worked out exactly where possible).
 
 ## Privacy
 
