@@ -2137,7 +2137,7 @@ $('#zout').onclick=()=>zoomAt(W/2,H/2,1.5);
 $('#zhome').onclick=home;
 /* on a phone the keypad and the Window box don't both fit, so opening one closes the other */
 $('#zwin').onclick=()=>{ if(closeWin()) return; hideKeys(); $('#win').classList.add('open'); syncWin(); };
-function closeWin(){ const w=$('#win'); if(!w.classList.contains('open')) return false; w.classList.remove('open');
+function closeWin(){ const w=$('#win'); if(!w.classList.contains('open')) return false; extraDone(); w.classList.remove('open');
   if(!vW&&typing()) setTimeout(releaseWin,450); else releaseWin();   /* size not known yet: wait for the phone's keyboard to go */
   return true; }
 function releaseWin(){ if($('#win').classList.contains('open')) return; winHold=false; fitView(); drawSoon(); }
@@ -2208,6 +2208,11 @@ function placeExtra(){
   const spots=[[R-w-8,B-h-8],[L+8,B-h-8],[R-w-8,T+8],[L+8,T+8]], clear=([x,y])=>x>=q.right+4||x+w<=q.left-4||y>=q.bottom+4||y+h<=q.top-4;
   const [x,y]=spots.find(clear)||spots[0]; extra.style.left=x+'px'; extra.style.top=y+'px';
 }
+/* a browser doesn't report a 'change' for what a script typed, so a box edited with these keys reports it itself when it is finished with */
+let extraEdit=null;
+function extraDone(){ const t=extraEdit; extraEdit=null; if(t) t.dispatchEvent(new Event('change',{bubbles:true})); }
+document.addEventListener('focusout',e=>{ if(e.target===extraEdit) extraDone(); });
+document.addEventListener('keydown',e=>{ if(e.key==='Enter'&&e.target===extraEdit) extraDone(); });
 function showExtra(b){
   const keys=isBox(b)&&b.dataset.extra&&matchMedia('(pointer: coarse)').matches?b.dataset.extra:'';
   extra.hidden=!keys; if(!keys) return;
@@ -2216,7 +2221,7 @@ function showExtra(b){
     c.onclick=()=>{ const t=document.activeElement; if(!isBox(t)) return;
       if(k==='−'){ const at=t.selectionStart, had=/^\s*[−-]/.test(t.value); t.value=had?t.value.replace(/^\s*[−-]/,''):'−'+t.value; const p=Math.max(0,at+(had?-1:1)); t.setSelectionRange(p,p); }
       else t.setRangeText(k==='␣'?' ':k,t.selectionStart,t.selectionEnd,'end');
-      t.dispatchEvent(new Event('input',{bubbles:true})); };
+      extraEdit=t; t.dispatchEvent(new Event('input',{bubbles:true})); };
     extra.appendChild(c); });
   placeExtra();
 }

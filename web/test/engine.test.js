@@ -375,6 +375,9 @@ for (const [a, b, w] of [
   ['x*y=6', 'x^2+y^2=13', [[-3, -2], [-2, -3], [2, 3], [3, 2]]], ['y=x^2', 'y=2*x-1', [[1, 1]]], ['y=x^2', 'y=x-5', []],
   ['x^2+y^2=1', '(x-2)^2+y^2=1', [[1, 0]]], ['x^2+y^2=1', 'x^2+y^2=4', []], ['x^3+y=0', 'x+y=0', [[-1, 1], [0, 0], [1, -1]]]]) check(a + ', ' + b, sys(a, b), w);
 check('overlapping curves', sys('x^2+y^2=1', '2*x^2+2*y^2=2'), g => /infinitely many/.test(g));
+for (const [a, b] of [['x*y=0', 'x^2=0'], ['x*y=0', 'x*(y-1)=0'], ['x*y^2=0', 'x^3=0']]) check(a + ', ' + b + ' has endless solutions', sys(a, b), g => /infinitely many/.test(g));
+check('x·y = 1, x² = 0 has none', sys('x*y=1', 'x^2=0'), []);
+check('x·y² + y = 1, x² = 0', sys('x*y^2+y=1', 'x^2=0'), [[0, 1]]);
 check('linear or not', [['x+y', '2*x-y'], ['x*y', 'x+y'], ['x^2', 'y']].map(p => Sv.isLinear(p.map(Sv.parseCAS), ['x', 'y'])), [true, false, false]);
 
 /* ---- typing on a computer keyboard: brackets around boxes (needs the editor, run here without a page) ---- */

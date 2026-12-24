@@ -723,6 +723,14 @@ function solvePair(eqs,names){
   const sq=parseCAS('('+astStr(c[1])+')^2-4*('+(c[2]?astStr(c[2]):'0')+')*('+astStr(c[0])+')'), zero=A.num(0);
   const branches=c.length===2?[{k:'neg',a:{k:'div',a:c[0],b:c[1]}}]
     :[1,-1].map(sg=>({k:'div',a:{k:'add',a:[{k:'neg',a:c[1]},sg>0?A.fn('sqrt',sq):{k:'neg',a:A.fn('sqrt',sq)}]},b:{k:'mul',a:[A.num(2),c[2]]}}));
+  /* where the coefficient of u is 0 the rearrangement divides by 0; look there separately, and first, as these answers are exact, as for x = 0 in x·y = 0 */
+  const lead=c[c.length-1];
+  if(!free(lead,w)) roots([lead,zero],w).forEach(wv=>{ const at={k:'num',v:plainNum(Math.abs(wv))}, n=wv<0?{k:'neg',a:parseCAS(at.v)}:parseCAS(at.v);
+const at0=sd=>roots(sd.map(t=>subst(t,w,n)),u).forEach(uv=>put(wv,uv));
+    try{ at0(sides[1-i]); }catch(e){ if(!(e instanceof SolveError)) return;
+      /* the other equation holds here for every u, so the first one decides: x·y = 0, x² = 0 has endless solutions, x·y = 1, x² = 0 has none */
+      if(c.every(t=>Math.abs(evalAst(t,{[w]:wv}))<1e-9)) throw e;
+      at0(sides[i]); } });
   const steps=[];
   branches.forEach(b=>{
     if(c.length===2){ let t=b; try{ t=parseCAS(NJ(astStr(b)).toString()); if(!agrees(b,t,w)) t=b; }catch(e){}
@@ -731,10 +739,6 @@ function solvePair(eqs,names){
       if(c.length===3){ const dv=evalAst(sq,env), q=evalAst(c[1],env), a=evalAst(c[2],env); if(dv<0&&dv>-1e-9*(1+q*q)) uv=-q/(2*a); }   /* the two answers meet: rounding can push the square root just below 0 */
       put(wv,uv); });
   });
-  /* where the coefficient of u is 0 the rearrangement divides by 0; look there separately, as for x = 0 in x·y = 0 */
-  const lead=c[c.length-1];
-  if(!free(lead,w)) roots([lead,zero],w).forEach(wv=>{ const at={k:'num',v:plainNum(Math.abs(wv))}, n=wv<0?{k:'neg',a:parseCAS(at.v)}:parseCAS(at.v);
-    try{ roots(sides[1-i].map(t=>subst(t,w,n)),u).forEach(uv=>put(wv,uv)); }catch(e){} });
   if(steps.length) steps.push({label:'Solve it, then work out '+u+' for each value of '+w});
   const show=v=>{ const k=rows.find(s=>Math.abs(s.re-v)<=1e-9*(1+Math.abs(v))); if(k) return k.row; const r=ratApprox(v,999,1e-10); if(r) return frow(fr(r[0],r[1])); return exactRow(v,'sqrt')||decRow(v); };
   found.sort((a,b)=>a[x]-b[x]||a[y]-b[y]);
