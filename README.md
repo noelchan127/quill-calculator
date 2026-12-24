@@ -31,7 +31,7 @@ but please forgive me if I'm slow to respond.
 - **Solve, with worked steps:**
   - *Derivative:* any order, step by step through the power, product, quotient and chain rules.
   - *Integral:* indefinite or between limits, checked by differentiating the answer.
-  - *Algebra:* solve equations and systems, simplify, expand and factor.
+  - *Algebra:* solve equations, linear systems and pairs of curves (x² + y² = 25, x − y = 1), simplify, expand and factor.
   - Answers from the algebra engine are checked numerically before they are shown, and replaced or left
     out if they don't pass.
   - *Matrix:* determinant, inverse, transpose, row reduction, rank, eigenvalues, A + B, A − B, A·B and

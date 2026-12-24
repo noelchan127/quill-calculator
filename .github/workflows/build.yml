@@ -197,8 +197,6 @@ jobs:
           cat repo/.github/release-notes.md > notes.md
           cat >> notes.md <<'EOF'
 
-          Quill Calculator was called Natural Display Calculator up to version 1.0.11. Updates install over the old version and keep your settings; on Windows the installer removes the old-named copy for you.
-
           ## Downloads
 
           | File | For |

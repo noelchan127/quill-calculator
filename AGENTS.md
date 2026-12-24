@@ -30,7 +30,7 @@ Read this first, whichever AI tool you are (Claude, Codex, Gemini, etc.). `CLAUD
 4. Push to `main` (or `testing`, which builds into the `test-builds` branch and never releases). The Windows and Android apps are built in CI only.
 
 ## Releasing (only when the owner explicitly says so)
-- First rewrite `.github/release-notes.md` for the new version: every change to the app since the last release (fixes, improvements, new features) and the direct dependencies that changed, old to new. The release job puts it at the top of the release notes.
+- First rewrite `.github/release-notes.md` for the new version: every change to the app since the last release (fixes, improvements, new features) and the direct dependencies that changed, old to new. The release job puts it at the top of the release notes. Notes cover this version only, never changes from earlier ones.
 - Then change `VERSION` (e.g. `1.0.10`) and push to `main`. The workflow builds everything and creates release `v<VERSION>` with the setup exe, portable exe, APK and offline HTML. A push with an unchanged `VERSION` never touches an existing release.
 - Agent sessions can't push tags or use the releases API; the workflow does both.
 - After each push to `main`, GitHub Pages is refreshed with the offline page from the **latest release**, so the website never shows unreleased work.
@@ -42,15 +42,7 @@ Read this first, whichever AI tool you are (Claude, Codex, Gemini, etc.). `CLAUD
 - The Windows app can't be compiled in a Linux agent workspace (no Windows toolchain); push to `testing` and let CI build it.
 
 ## For the next release
-Changed since 1.3.0 (for the release notes):
-- Fixed wrong answers: equations whose answer is 0, such as x + 70 = 70, said "true for a range of x"; ln(eˣ) = x listed made-up solutions; floor(x) = x missed some; a minus typed in the whole-number box of a mixed number (−1½ gave −0.5); log base 0 gave 0; dividing very large or small complex numbers; Convert and the graph's Window box read 1,5 as 1.
-- Solve finds every real solution of two equations that aren't both linear (x² + y² = 25, x − y = 1), with steps.
-- Typing on a computer keyboard: sqrt(…) and abs(…) with a power, fraction or function inside, and fractions inside brackets, such as sin(1/2).
-- Very slow functions no longer freeze the graph.
-- Phones: small −, / and space keys appear beside the number pad in the Matrix, Geometry, Convert and Window boxes.
-- Smaller fixes: exact roots for sec, csc and cot; ENG and °′″ display of extreme values; inverse of matrices with tiny entries; lcm of huge numbers; tidier integrals (sin⁻¹(x) instead of sin⁻¹(x/1)/1); worked steps for roots and logarithms whose index or base contains x; no "Send to calculator" for functions the calculator doesn't have, such as Si(x); an integral that has no real values no longer shows a formula with i; the website's toolbar matches light or dark.
-- Android: the app now targets Android 16 (API 36, was 35); still runs on Android 7.0 and later.
-- Android Gradle Plugin 8.13.2 to 9.5.3, Gradle 8.14.9 to 9.9.4, AndroidX Core 1.13.1 to 1.20.0, AndroidX WebKit 1.12.1 to 1.18.0.
+- Nothing pending. List changes since 1.4.0 here as they are made (for the release notes).
 
 ## Gotchas
 - Keep the Android package id, the Windows identifier (`io.github.noelchan127.calculator`) and the storage key `natcalc-v1` unchanged: updates and saved settings depend on them, whatever the app is called.
