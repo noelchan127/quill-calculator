@@ -21,7 +21,7 @@ Read this first, whichever AI tool you are (Claude, Codex, Gemini, etc.). `CLAUD
 | `tools/third_party_notices.py` | Regenerates `THIRD-PARTY-NOTICES.md`; run after changing dependencies. |
 | `.github/workflows/build.yml` | Builds web, Windows and Android on every push; see Releasing. |
 | `.github/release-notes.md` | This release's notes (what changed); rewritten before each release. |
-| `.github/dependabot.yml` | Grouped version updates: Actions weekly; npm (`web/`, `windows/`), Cargo (`windows/src-tauri`) and Gradle (`android/`) monthly. Tauri 3, nerdamer 2, Android Gradle Plugin 10 with Gradle 10, and AndroidX Core 1.17+ (needs compileSdk above 35) are held back as separate tested changes. |
+| `.github/dependabot.yml` | Grouped version updates: Actions weekly; npm (`web/`, `windows/`), Cargo (`windows/src-tauri`) and Gradle (`android/`) monthly. Tauri 3, nerdamer 2, and Android Gradle Plugin 10 with Gradle 10 are held back as separate tested changes. AndroidX updates come in a pull request of their own; if it fails because `compileSdk` is too low, raise that in the same change. |
 
 ## Making a change
 1. Edit `web/src/`.
@@ -49,7 +49,8 @@ Changed since 1.3.0 (for the release notes):
 - Very slow functions no longer freeze the graph.
 - Phones: small −, / and space keys appear beside the number pad in the Matrix, Geometry, Convert and Window boxes.
 - Smaller fixes: exact roots for sec, csc and cot; ENG and °′″ display of extreme values; inverse of matrices with tiny entries; lcm of huge numbers; tidier integrals (sin⁻¹(x) instead of sin⁻¹(x/1)/1); worked steps for roots and logarithms whose index or base contains x; no "Send to calculator" for functions the calculator doesn't have, such as Si(x); an integral that has no real values no longer shows a formula with i; the website's toolbar matches light or dark.
-- Android Gradle Plugin 8.13.2 to 9.5.3 and Gradle 8.14.9 to 9.9.4.
+- Android: the app now targets Android 16 (API 36, was 35); still runs on Android 7.0 and later.
+- Android Gradle Plugin 8.13.2 to 9.5.3, Gradle 8.14.9 to 9.9.4, AndroidX Core 1.13.1 to 1.20.0, AndroidX WebKit 1.12.1 to 1.18.0.
 
 ## Gotchas
 - Keep the Android package id, the Windows identifier (`io.github.noelchan127.calculator`) and the storage key `natcalc-v1` unchanged: updates and saved settings depend on them, whatever the app is called.
@@ -59,7 +60,7 @@ Changed since 1.3.0 (for the release notes):
 - In `solve`, a run of samples that are exactly 0 is one root seen through rounding (x + 70 = 70 near 0), a side that only fades out (eˣ = 0), or a real range (|x| = x). Keep the three apart: the tests list examples of each.
 - `solvePair` in `solve.js` solves two equations by substitution and checks every pair in both. Don't merge roots of a polynomial that are only close in absolute terms: 10⁻⁹ and 2·10⁻⁹ are different answers.
 - Number boxes that open a phone's number pad list extra keys in `data-extra` (−, /, ␣ for a space); `showExtra` floats them above the keyboard on touch screens only.
-- Android Back calls `window.appBack()` in the page, which closes what is open on top and returns false when nothing is. Raising `targetSdk` to 36 needs an `OnBackInvokedCallback` in `MainActivity`, because `onBackPressed` is no longer called.
+- Android Back calls `window.appBack()` in the page, which closes what is open on top and returns false when nothing is. From Android 13 the system reports Back through the `OnBackInvokedCallback` registered in `MainActivity.onCreate`, which calls the same `onBackPressed` that older versions use.
 - The Android job also runs `lintRelease`; only lint errors fail the build.
 - Don't find HTML tags with regular expressions in `web/build.py` (or elsewhere): GitHub CodeQL flags it as "Bad HTML filtering regexp". Use `html.parser`, as `inline_blocks` does.
 - Use `gh api` (REST) rather than GraphQL `gh` commands, which may be blocked in agent sessions.

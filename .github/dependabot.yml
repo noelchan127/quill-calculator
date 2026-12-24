@@ -45,9 +45,10 @@ updates:
       # A new major version of Gradle (10) goes with the Android Gradle Plugin that supports it; done together as their own tested change.
       - dependency-name: gradle-wrapper
         update-types: [version-update:semver-major]
-      # From 1.17 AndroidX Core needs a newer compileSdk (now 35); done together with raising compileSdk and targetSdk.
-      - dependency-name: androidx.core:*
-        update-types: [version-update:semver-major, version-update:semver-minor]
     groups:
+      # AndroidX on its own: a new version sometimes needs a newer compileSdk first, and then only this pull request fails.
+      androidx:
+        patterns: ['androidx.*']
       gradle:
         patterns: ['*']
+        exclude-patterns: ['androidx.*']

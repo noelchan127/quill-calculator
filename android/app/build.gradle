@@ -11,13 +11,13 @@ def hasReleaseKey = keystorePath != null && new File(keystorePath).exists()
 
 android {
     namespace = 'io.github.noelchan127.calculator'
-    compileSdk = 35
+    compileSdk = 37   // AndroidX Core needs it; targetSdk below decides how the app behaves
     enableKotlin = false   // the app is plain Java; Android Gradle Plugin 9 compiles Kotlin unless told otherwise
 
     defaultConfig {
         applicationId = 'io.github.noelchan127.calculator'
         minSdk = 24
-        targetSdk = 35
+        targetSdk = 36
         // versionCode comes from the version number (1.2.3 -> 10203), so it always rises with VERSION and
         // doesn't depend on the CI run counter, which restarts if the workflow or repository is recreated.
         def appVersion = env('APP_VERSION') ?: '1.0.0'
@@ -61,6 +61,6 @@ android {
 }
 
 dependencies {
-    implementation 'androidx.webkit:webkit:1.12.1'
-    implementation 'androidx.core:core:1.13.1'
+    implementation 'androidx.webkit:webkit:1.18.0'
+    implementation 'androidx.core:core:1.20.0'
 }

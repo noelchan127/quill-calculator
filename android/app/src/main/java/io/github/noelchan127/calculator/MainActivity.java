@@ -18,6 +18,7 @@ import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.FrameLayout;
+import android.window.OnBackInvokedDispatcher;
 
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -109,6 +110,12 @@ public class MainActivity extends Activity {
         // Light/Dark chosen in the page's settings: the page tells the app so the system bars match.
         web.addJavascriptInterface(new Theme(), "AndroidTheme");
 
+        // Android 13 and later report Back here (Android 16 no longer calls onBackPressed by itself).
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::onBackPressed);
+        }
+
         if (savedInstanceState == null || web.restoreState(savedInstanceState) == null) {
             web.loadUrl(START_URL);
         }
@@ -164,7 +171,7 @@ public class MainActivity extends Activity {
 
     /**
      * Back closes whatever is open on top in the page (menu, graph Window box, keypad); only when nothing is does it leave the app.
-     * From targetSdk 36 Android stops calling this: register an OnBackInvokedCallback instead when raising it.
+     * Called by the system up to Android 12, and by the callback registered in onCreate from Android 13.
      */
     @SuppressWarnings("deprecation")
     @Override
