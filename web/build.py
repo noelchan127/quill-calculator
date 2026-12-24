@@ -51,6 +51,30 @@ def inline_blocks(page):
     return p.blocks
 
 
+class _Loads(HTMLParser):
+    """Collects every address the page would load by itself: the src of any element and the href of <link>.
+    Ordinary links (<a href>) only open when tapped, so they don't count."""
+    def __init__(self):
+        super().__init__(convert_charrefs=True)
+        self.urls = []
+
+    def handle_starttag(self, tag, attrs):
+        self.urls += [v or '' for k, v in attrs if k in ('src', 'srcset', 'poster', 'data') or (k == 'href' and tag in ('link', 'base'))]
+
+
+def external_loads(page):
+    """Addresses outside the page itself, in its elements or its style sheets."""
+    p = _Loads()
+    p.feed(page)
+    p.close()
+    found = [u for u in p.urls if not u.startswith('data:')]
+    for tag, _, text in inline_blocks(page):
+        if tag == 'style':
+            found += [u for u in re.findall(r'url\(\s*["\']?([^"\')]+)', text) if not u.startswith('data:')]
+            found += re.findall(r'@import[^;]*', text)
+    return found
+
+
 def font_face(family, pkg, subset, weight, style, unicode_range=''):
     path = os.path.join(NM, '@fontsource', pkg, 'files', f'{pkg}-{subset}-{weight}-{style}.woff2')
     with open(path, 'rb') as f:
@@ -83,9 +107,8 @@ def main():
     lib = 'window.__loadNerdamer=function(){\n' + lib + '\n;return nerdamer;};'
     page = page.replace(tags, '<script>\n' + lib + '\n</script>\n<script>\n' + solve + '\n</script>')
 
-    links = re.findall(r'<link[^>]*fonts\.g[^>]*>\n', page)
-    for link in links:
-        page = page.replace(link, '')
+    # The web fonts used while editing src/index.html; the built page carries its own copies.
+    page = ''.join(ln for ln in page.splitlines(keepends=True) if not (ln.startswith('<link ') and 'https://fonts.g' in ln))
     greek = 'U+0370-03FF'
     css = ''.join([
         font_face('STIX Two Text', 'stix-two-text', 'latin', 400, 'normal'),
@@ -118,9 +141,9 @@ def main():
         sys.exit('__APP_VERSION__ placeholder not found')
     page = page.replace('__APP_VERSION__', version)
 
-    head = page.split('<script', 1)[0]
-    if re.search(r'(src|href)="https?://', head):
-        sys.exit('an external URL is still referenced in the page head')
+    outside = external_loads(page)
+    if outside:
+        sys.exit('the page would still load something from outside itself: ' + ', '.join(u[:120] for u in outside))
 
     # Content Security Policy: only this page's own inline scripts and styles may run (matched by hash), and it may
     # not load or send anything. The Windows (WebView2), Android and offline copies all use this file. 'self' for the
