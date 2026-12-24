@@ -316,5 +316,79 @@ for (const [s, w] of [
 }
 check('narrow-domain antiderivative is really checked', Sv.antiCheck('acos(5*x)*x', x => Math.acos(5 * x), 'x').ok, false);
 
+/* ---- after 1.3.0: faults found in review (24 Dec 2026) ---- */
+mode({ ang: 'rad' });
+const mix = w => [{ t: 'mix', w: E.chars(w), a: E.chars('1'), b: E.chars('2') }];
+check('minus typed inside a mixed number', E.evaluate(mix('−1')), -1.5);
+check('plain mixed number', E.evaluate(mix('1')), 1.5);
+check('3 then −1½ subtracts', E.evaluate([...E.chars('3'), ...mix('−1')]), 1.5);
+for (const q of ['ln(e^x)=x', 'log(10^x)=x', 'ln(e^(2x))=2x', 'ln(e^(−x))=−x', 'x=x']) check(q + ' holds everywhere', ev(q), g => !!g.sol.all);
+for (const q of ['ln(e^x)=x+0.001', 'ln(e^x)=2x', 'e^x=0', 'ln(e^x)=x+e^(−x)']) check(q + ' is not an identity', ev(q), g => !g.sol.all);
+check('floor(x) = x', ev('floor(x)=x').sol.filter(x => Math.abs(x) < 5), [-4, -3, -2, -1, 0, 1, 2, 3, 4]);
+check('round(x) = x + ½', ev('round(x)=x+0.5').sol.filter(x => Math.abs(x) < 3), [-2.5, -1.5, -0.5, 0.5, 1.5, 2.5]);
+check('x mod 2 = 0', ev('x mod 2=0').sol.filter(x => Math.abs(x) < 5), [-4, -2, 0, 2, 4]);
+/* these said "true for a range of x" up to 1.3.0: every tiny x rounds away beside the 70 */
+for (const [q, w] of [['x+70=70', [0]], ['3x+95=95', [0]], ['sqrt(x+4900)=70', [0]], ['(x+3)^2=9', [-6, 0]], ['(x−5)^2+x=25', [0, 9]], ['sqrt(4x+1)=1+x', [0, 2]], ['sqrt(100+x)+sqrt(25−x)=15', [-75, 0]],
+  ['x^2+x+100000=100000', [-1, 0]], ['x^3+8=8', [0]], ['x^2.5+70=70', [0]], ['x×sqrt(x)+70=70', [0]], ['ln(1+x)+70=70', [0]], ['x+70000=70000', [0]], ['x+0.001=0.001', [0]]])
+  check(q, ev(q).sol, g => !g.range && !g.all && g.length === w.length && g.every((v, i) => Math.abs(v - w[i]) < 1e-9));
+for (const q of ['abs(x)=x', '(abs(x)−x)^2=0', 'sqrt(x^2)=x', 'floor(x)=0', 'sign(x)=1']) check(q + ' holds over a range', ev(q).sol.range, true);
+check('log base 0', ev('logb(0,5)'), 'ERR:math');
+check('log base 2', ev('logb(2,8)'), near(3, 1e-14));
+check('lcm of large numbers', ev('lcm(10^160,10^160)'), 1e160);
+check('lcm(4,6)', ev('lcm(4,6)'), 12);
+check('inverse of a tiny matrix', R('minv({m:[[1e-15,0],[0,2e-15]]})').m, g => near(1e15)(g[0][0]) && near(5e14)(g[1][1]) && g[0][1] === 0);
+check('inverse with mixed sizes', R('minv({m:[[1,1e-15],[1,2e-15]]})').m, g => near(2)(g[0][0]) && near(-1)(g[0][1]) && near(1e15)(g[1][1]));
+for (const M of ['[[1,2],[2,4]]', '[[0.1,0.2],[0.3,0.6]]', '[[1e20,2e20],[3e20,6e20]]', '[[1,2,3],[4,5,6],[7,8,9]]', '[[0,0],[0,0]]'])
+  check('no inverse: ' + M, (() => { try { return R('minv({m:' + M + '})'); } catch (e) { return e.kind; } })(), 'math');
+mode({ ang: 'rad', cplx: true });
+check('dividing huge complex numbers', ev('(10^200+10^200×i)/(10^200+10^200×i)'), 1);
+check('1 ÷ a huge complex number', ev('1/(10^200+10^200×i)'), g => near(5e-201, 1e-9)(g.re) && g.re > 4e-201 && g.im < -4e-201);
+check('(3+4i)/(1+2i)', ev('(3+4i)/(1+2i)'), g => near(2.2)(g.re) && near(-0.4)(g.im));
+mode({});
+check('sec 45° exact', shown('sec(45)'), '√(2)');
+check('csc 60° exact', shown('csc(60)'), '(2√(3))/(3)');
+check('cot 30° exact', shown('cot(30)'), '√(3)');
+mode({ fmt: 'eng', digits: 4 });
+check('ENG of a subnormal number', text(E.decRow(1e-323)), '9.8813×10^(−324)');
+check('ENG of 12345', text(E.decRow(12345)), '12.3450×10^(3)');
+mode({});
+check('DMS of a tiny negative', text(E.dmsRow(-1e-7)), '0°0′0″');
+check('DMS of ∞', text(E.dmsRow(Infinity)), '∞');
+check('DMS of a huge number', text(E.dmsRow(1e305)), '1×10^(305)');
+const dcheck = f => Sv.derivCheck(Sv.parseCAS(f), Sv.D(Sv.parseCAS(f), 'x', []), 'x');
+for (const f of ['asinh(cosh(x^3))', 'acosh(cosh(2*x))', 'nroot(x,5)', 'logb(x,7)', 'nroot(x,x)', 'logb(x,x^2+1)', 'nroot(3,x)']) check('derivative check: ' + f, dcheck(f), 'ok');
+check('a wrong derivative is still caught', Sv.derivCheck(Sv.parseCAS('acosh(cosh(2*x))'), Sv.parseCAS('3'), 'x'), 'bad');
+const integ = q => Sv.runTidy(R('NJ')('integrate(' + q + ',x)').toString());
+check('∫1/√(1−x²)', text(Sv.casRow(integ('1/sqrt(1-x^2)'))), 'asin(x)');
+check('∫1/√(4−x²)', text(Sv.casRow(integ('1/sqrt(4-x^2)'))), 'asin((x)/(2))');
+check('√ of a non-square is left alone', Sv.runTidy('sqrt(2)^(-1)*x+asqrt(4)'), 'sqrt(2)^(-1)*x+asqrt(4)');
+check('an antiderivative that needs i is dropped', Sv.antiCheck(integ('sqrt(-x^2-1)'), x => Math.sqrt(-x * x - 1), 'x').ok, false);
+check('antiderivative far from 0', Sv.antiCheck('(2/3)*(-9000+x)^(3/2)', x => Math.sqrt(x - 9000), 'x').ok, true);
+check('Si(x) is not a calculator function', Sv.strange(Sv.casRow('Si(x)+sin(x)')), ['Si']);
+check('ordinary results can be sent', Sv.strange(Sv.casRow('log(x)+log10(x)+nroot(3,x)+asinh(x)+exp(x)')), []);
+check('two tiny roots stay apart', Sv.polySolve('x^2-3*10^(-9)*x+2*10^(-18)', 'x').sols.length, 2);
+/* every real solution of two equations in two unknowns */
+const sys = (a, b, n = ['x', 'y']) => { try { return Sv.solvePair([a, b], n).found.map(f => n.map(k => Number(f[k].toFixed(6)) + 0)); } catch (e) { return e.message; } };
+for (const [a, b, w] of [
+  ['x^2+y^2=25', 'x-y=1', [[-3, -4], [4, 3]]], ['x^2+y^2=5', 'x+y=3', [[1, 2], [2, 1]]], ['x+y=3', 'x*y=2', [[1, 2], [2, 1]]],
+  ['x^2+y^2=25', 'x^2-y^2=7', [[-4, -3], [-4, 3], [4, -3], [4, 3]]], ['x*y=0', 'x^2+y^2=1', [[-1, 0], [0, -1], [0, 1], [1, 0]]],
+  ['x*y=6', 'x^2+y^2=13', [[-3, -2], [-2, -3], [2, 3], [3, 2]]], ['y=x^2', 'y=2*x-1', [[1, 1]]], ['y=x^2', 'y=x-5', []],
+  ['x^2+y^2=1', '(x-2)^2+y^2=1', [[1, 0]]], ['x^2+y^2=1', 'x^2+y^2=4', []], ['x^3+y=0', 'x+y=0', [[-1, 1], [0, 0], [1, -1]]]]) check(a + ', ' + b, sys(a, b), w);
+check('overlapping curves', sys('x^2+y^2=1', '2*x^2+2*y^2=2'), g => /infinitely many/.test(g));
+check('linear or not', [['x+y', '2*x-y'], ['x*y', 'x+y'], ['x^2', 'y']].map(p => Sv.isLinear(p.map(Sv.parseCAS), ['x', 'y'])), [true, false, false]);
+
+/* ---- typing on a computer keyboard: brackets around boxes (needs the editor, run here without a page) ---- */
+{
+  const cut = (a, b) => html.slice(html.indexOf(a), html.indexOf(b, html.indexOf(a)));
+  vm.runInContext(cut('const VERT=', 'let active=null') + 'var active=null;' + cut('function walk(row,out)', 'function setActive(ed)') + cut('const mkNode=', '\n') + ';Editor.prototype.render=()=>{};globalThis.__Ed=Editor;', ctx);
+  const typed = keys => { const e = new ctx.__Ed({ addEventListener() {} });
+    for (const k of keys) { if (/[a-z]/.test(k)) e.letter(k); else if (k === '/') e.struct('frac'); else if (k === '^') e.struct('pow'); else if (k === '>') e.move(1); else e.type({ '-': '−', '*': '×' }[k] || k); }
+    try { return E.evaluate(e.root); } catch (err) { return 'ERR:' + (err.kind || err.message); } };
+  mode({});
+  for (const [k, w] of [['sqrt(3^2>+16)', 5], ['sqrt(3^2)+1', 4], ['sqrt(1/4)+1', 1.5], ['sqrt(1/4>)', 0.5], ['sqrt(sin(0)+1)', 1], ['abs(cos(0)-3)', 2], ['abs(2^3>-10)', 2],
+    ['sqrt(abs(0-9)+7)', 4], ['sqrt((3)+1)', 2], ['sin(180/6)+1', 1.5], ['(1/2)*4', 2], ['(1+2)*3', 9], ['2^(1+2)', 8], ['sqrt4>+1', 3], ['3)', 'ERR:syntax']])
+    check('typed ' + k, typed(k), typeof w === 'number' ? near(w, 1e-12) : w);
+}
+
 console.log(pass + ' passed, ' + fail + ' failed');
 process.exit(fail ? 1 : 0);

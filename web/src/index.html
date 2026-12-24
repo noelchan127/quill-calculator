@@ -179,6 +179,9 @@ h1{font-size:15px;font-weight:600;margin:0;letter-spacing:.01em}
 .win.open{display:grid}
 .win input,.tbody input,.tbody select,.tbody textarea{font-variant-numeric:tabular-nums;padding:4px 6px;border:1px solid var(--line);border-radius:4px;background:var(--plot-bg);color:var(--ink)}
 .win input{width:100%}
+.extra{position:fixed;z-index:60;display:flex;gap:6px;padding:5px;background:var(--chassis);border:1px solid var(--line);border-radius:10px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.extra[hidden]{display:none}
+.extra .btn{min-width:46px;min-height:40px;font-size:18px}
 .win .presets{grid-column:1/-1;display:flex;gap:6px;flex-wrap:wrap}
 
 /* Tools panel */
@@ -461,10 +464,10 @@ h1{font-size:15px;font-weight:600;margin:0;letter-spacing:.01em}
         <button class="btn" id="zwin" title="Set the window by numbers">Window</button>
       </div>
       <div class="win" id="win">
-        <label for="wx0">x min</label><input id="wx0" inputmode="decimal">
-        <label for="wx1">x max</label><input id="wx1" inputmode="decimal">
-        <label for="wy0">y min</label><input id="wy0" inputmode="decimal">
-        <label for="wy1">y max</label><input id="wy1" inputmode="decimal">
+        <label for="wx0">x min</label><input id="wx0" inputmode="decimal" data-extra="−">
+        <label for="wx1">x max</label><input id="wx1" inputmode="decimal" data-extra="−">
+        <label for="wy0">y min</label><input id="wy0" inputmode="decimal" data-extra="−">
+        <label for="wy1">y max</label><input id="wy1" inputmode="decimal" data-extra="−">
         <div class="presets">
           <button class="btn" id="pTrig">Trig window</button>
           <button class="btn" id="pSquare">Equal scales</button>
@@ -516,7 +519,9 @@ function ser(row){
     switch(n.t){
       case 'c': s+=n.v==='mod'?' mod ':n.v; break;
       case 'frac': s+='(('+ser(n.a)+')/('+ser(n.b)+'))'; break;
-      case 'mix': s+='(('+ser(n.w)+')+(('+ser(n.a)+')/('+ser(n.b)+')))'; break;
+      /* a minus typed in the whole-number box belongs to the whole mixed number: −1½ is −1.5, not −1 + ½ */
+      case 'mix': { const m=n.w.length>1&&n.w[0].t==='c'&&/^[−-]$/.test(n.w[0].v)&&!n.w.slice(1).some(k=>k.t==='c'&&/^[+−-]$/.test(k.v));
+        s+=(m?'−':'')+'(('+ser(m?n.w.slice(1):n.w)+')+(('+ser(n.a)+')/('+ser(n.b)+')))'; break; }
       case 'sqrt': s+='sqrt('+ser(n.a)+')'; break;
       case 'root': s+='nroot('+ser(n.n)+','+ser(n.a)+')'; break;
       case 'pow': s+='^('+ser(n.a)+')'; break;
@@ -573,7 +578,10 @@ const num=v=>typeof v==='boolean'?+v:v;
 const cx=(re,im)=>im===0?re:{re,im};
 const RE=v=>isN(v)?v:v.re, IM=v=>isN(v)?0:v.im;
 const cmul=(a,b)=>cx(RE(a)*RE(b)-IM(a)*IM(b),RE(a)*IM(b)+IM(a)*RE(b));
-const cdiv=(a,b)=>{ const d=RE(b)*RE(b)+IM(b)*IM(b); return cx((RE(a)*RE(b)+IM(a)*IM(b))/d,(IM(a)*RE(b)-RE(a)*IM(b))/d); };
+/* a very large or small divisor is brought near 1 first (by a power of 2, which is exact), as its square would overflow or vanish */
+const cdiv=(a,b)=>{ const s=Math.max(Math.abs(RE(b)),Math.abs(IM(b)));
+  if(s>0&&s<Infinity&&(s>1e150||s<1e-150)){ const p=Math.pow(2,Math.max(-1074,Math.min(1023,Math.floor(Math.log2(s))))); a={re:RE(a)/p,im:IM(a)/p}; b={re:RE(b)/p,im:IM(b)/p}; }
+  const d=RE(b)*RE(b)+IM(b)*IM(b); return cx((RE(a)*RE(b)+IM(a)*IM(b))/d,(IM(a)*RE(b)-RE(a)*IM(b))/d); };
 const cadd=(a,b,s=1)=>cx(RE(a)+s*RE(b),IM(a)+s*IM(b));
 const cabs=a=>Math.hypot(RE(a),IM(a)), carg=a=>Math.atan2(IM(a),RE(a));
 /* sin and cos of a large or π-multiple argument carry a rounding error of about 2·10⁻¹⁶ × the argument, so e^(iπ)
@@ -612,10 +620,12 @@ function mdet(a){
 function minv(a){
   const n=a.m.length; if(n!==a.m[0].length) throw dimErr();
   const m=a.m.map((r,i)=>[...r,...ident(n).m[i]]);
+  /* a pivot counts as 0 when it is only rounding noise next to the entries of its own row and column, whatever their size */
+  const big=v=>Math.max(...v.map(Math.abs)), rs=a.m.map(big), cs=a.m[0].map((_,j)=>big(a.m.map(r=>r[j])));
   for(let c=0;c<n;c++){
     let p=c; for(let r=c+1;r<n;r++) if(Math.abs(m[r][c])>Math.abs(m[p][c])) p=r;
-    if(Math.abs(m[p][c])<1e-14) throw new CalcError('math');
-    [m[p],m[c]]=[m[c],m[p]];
+    if(!(Math.abs(m[p][c])>1e-14*Math.min(rs[p],cs[c]))) throw new CalcError('math');
+    [m[p],m[c]]=[m[c],m[p]]; [rs[p],rs[c]]=[rs[c],rs[p]];
     const d=m[c][c]; for(let k=0;k<2*n;k++) m[c][k]/=d;
     for(let r=0;r<n;r++) if(r!==c){ const f=m[r][c]; if(f) for(let k=0;k<2*n;k++) m[r][k]-=f*m[c][k]; }
   }
@@ -733,13 +743,13 @@ const F={
   asinh:[1,R1(Math.asinh,casinh)], acosh:[1,R1(Math.acosh,cacosh)], atanh:[1,R1(Math.atanh,catanh)],
   sqrt:[1,R1(Math.sqrt,csqrt)], ln:[1,R1(Math.log,cln)], log:[1,R1(Math.log10,z=>cdiv(cln(z),Math.LN10))],
   abs:[1,x=>{ x=num(x); return isN(x)?Math.abs(x):isC(x)?cabs(x):NaN; }],
-  logb:[2,(b,a)=>div(F.ln[1](a),F.ln[1](b))],
+  logb:[2,(b,a)=>{ if(num(b)===0){ OUTSIDE=true; return NaN; } return div(F.ln[1](a),F.ln[1](b)); }],   /* no logarithm to base 0; ln 0 = −∞ would give 0 */
   nroot:[2,(n,a)=>{ n=num(n); a=num(a); if(isN(n)&&isN(a)){ const r=nrootR(n,a); if(Number.isNaN(r)){ if(CMODE) return cpow(a,1/n); if(Number.isFinite(a)&&Number.isFinite(n)) OUTSIDE=true; } return r; } return powv(a,div(1,n)); }],
   nCr:[2,R0(nCr)], nPr:[2,R0(nPr)],
   floor:[1,R0(Math.floor)], ceil:[1,R0(Math.ceil)], round:[1,R0(Math.round)], sign:[1,R0(Math.sign)],
   ipart:[1,R0(Math.trunc)], fpart:[1,R0(x=>x-Math.trunc(x))],
   gcd:[2,R0((a,b)=>Number.isInteger(a)&&Number.isInteger(b)?gcd(a,b):NaN)],
-  lcm:[2,R0((a,b)=>Number.isInteger(a)&&Number.isInteger(b)&&a&&b?Math.abs(a*b)/gcd(a,b):NaN)],
+  lcm:[2,R0((a,b)=>Number.isInteger(a)&&Number.isInteger(b)&&a&&b?Math.abs(a/gcd(a,b)*b):NaN)],
   min:[2,R0(Math.min)], max:[2,R0(Math.max)],
   randint:[2,R0((a,b)=>{ if(!Number.isInteger(a)||!Number.isInteger(b)) return NaN; const lo=Math.min(a,b), hi=Math.max(a,b); return lo+Math.floor(Math.random()*(hi-lo+1)); })],
   re:[1,noM(x=>RE(num(x)))], im:[1,noM(x=>IM(num(x)))], arg:[1,noM(x=>carg(num(x))/kAng())], conj:[1,noM(x=>cx(RE(num(x)),-IM(num(x))))],
@@ -883,6 +893,7 @@ function special(n,args){
 }
 const RELS={'=':(a,b)=>Math.abs(a-b)<=1e-12*Math.max(1,Math.abs(a),Math.abs(b)),'≠':(a,b)=>!RELS['='](a,b),'<':(a,b)=>a<b,'>':(a,b)=>a>b,'≤':(a,b)=>a<=b||RELS['='](a,b),'≥':(a,b)=>a>=b||RELS['='](a,b)};
 
+const JUMPS=['floor','ceil','round','sign','ipart','fpart','mod'];
 function compile(src){
   const tk=tokenize(src); let p=0, bind=0, freeX=false, hasI=false;
   const isOp=v=>p<tk.length&&tk[p].k==='o'&&tk[p].v===v;
@@ -961,10 +972,10 @@ function compile(src){
     f=()=>{ const a=num(l()),b=num(r()); if(!isN(a)||!isN(b)) throw dimErr(); return cmp(a,b); };
   }
   if(p<tk.length) throw synErr();
-  f.hasI=hasI; f.eq=eq&&freeX?eq:null;
+  f.hasI=hasI; f.eq=eq&&freeX?eq:null; f.jumps=tk.some(t=>JUMPS.includes(t.v));
   return f;
 }
-function solve(l,r){
+function solve(l,r,jumps){
   /* sc tracks the size of the two sides, so an equation that holds everywhere (x = x, 2(x + 1) = 2x + 2) can be told apart */
   let sc=0, lesser=0;
   const old=V.x, h=x=>{ tick(); V.x=x; let v; try{ const L=l(), R=r(); v=add(L,R,-1); if(isN(L)&&isN(R)){ const a=Math.abs(L), b=Math.abs(R); sc=a+b; lesser=Math.min(a,b); } }catch(e){ if(e.kind==='slow'){ V.x=old; throw e; } return NaN; } v=num(v); return isN(v)?v:NaN; };
@@ -973,12 +984,21 @@ function solve(l,r){
   for(let k=1;k<=3000;k++) pos.push(Math.sinh(14*k/3000)); const main=pos.length;
   for(let x=pos[main-1]*1.05;x<1e12;x*=1.05) pos.push(x); pos.push(1e12);
   const Z=pos.length, xs=[...pos.map(x=>-x).reverse(),0,...pos], hs=[];
-  let fin=0, same=0;
-  for(const x of xs){ sc=0; const y=h(x); hs.push(y); if(Number.isFinite(y)){ fin++; if(Math.abs(y)<=1e-12*(1+sc)) same++; } }
-  if(fin>=50&&same===fin){ V.x=old; const all=[]; all.all=true; return all; }
+  let fin=0; const off=[];   /* off: where the two sides differ; near: there by less than 1% */
+  xs.forEach((x,k)=>{ sc=0; const y=h(x); hs.push(y); if(Number.isFinite(y)){ fin++; if(!(Math.abs(y)<=1e-12*(1+sc))) off.push({k,near:Math.abs(y)<=1e-2*(1+sc)}); } });
+  /* ln(eˣ) = x holds everywhere, but just before eˣ underflows to 0 it has few digits left: such a short run of small
+     differences, right next to where a side stops being defined, doesn't count against an equation that holds everywhere else */
+  const fading=()=>{ if(off.length>60||off.some(o=>!o.near)) return false;
+    for(let i=0;i<off.length;){ let j=i; while(j+1<off.length&&off[j+1].k===off[j].k+1) j++;
+      const edge=k=>k>=0&&k<xs.length&&!Number.isFinite(hs[k]); if(j-i>=30||!(edge(off[i].k-1)||edge(off[j].k+1))) return false; i=j+1; }
+    return true; };
+  if(fin>=50&&fin>20*off.length&&fading()){ V.x=old; const all=[]; all.all=true; return all; }
   /* a root this close to 0 is usually 0 itself, seen through rounding; it is a second root only if the equation clearly fails halfway */
   const apart=v=>{ sc=0; const m=Math.abs(h(v/2)); return m>1e-12*sc&&Math.abs(h(v))<1e-3*m; };
-  const push=x=>{ let v=x; if(v!==0&&Math.abs(v)<1e-7&&Math.abs(h(0))<=Math.abs(h(v))&&!apart(v)) v=0; if(!roots.some(q=>Math.abs(q-v)<=1e-7*Math.max(Math.abs(q),Math.abs(v)))) roots.push(v); };
+  /* with functions that jump (floor, round …) a root is often a single point, such as x = 2 in floor(x) = x: whole numbers and simple fractions are tried exactly */
+  const EASY=[1,2,3,4,5,10];
+  const push=x=>{ let v=x; if(jumps) for(const q of EASY){ const c=Math.round(v*q)/q; if(Math.abs(c-v)<=1e-9*(1+Math.abs(v))&&h(c)===0){ v=c; break; } }
+    if(v!==0&&Math.abs(v)<1e-7&&Math.abs(h(0))<=Math.abs(h(v))&&!apart(v)) v=0; if(!roots.some(q=>Math.abs(q-v)<=1e-7*Math.max(Math.abs(q),Math.abs(v)))) roots.push(v); };
   const cross=(lo,hi,a,b)=>{ let fa=a;
     for(let i=0;i<400;i++){ const m=(lo+hi)/2; if(m===lo||m===hi) break; const fm=h(m); if(!Number.isFinite(fm)) return; if((fa<0)===(fm<0)){ lo=m; fa=fm; } else hi=m; }
     const x=(lo+hi)/2, y=Math.abs(h(x)); if(!(y<1e-6*(1+Math.abs(a)+Math.abs(b)))) return;
@@ -991,14 +1011,16 @@ function solve(l,r){
   for(let k=0;k<n;k++){
     if(hs[k]!==0||hs[k+1]!==0) continue;
     let e=k; while(hs[e+1]===0) e++;
-    const fades=(zero,out)=>{ if(out<0||out>=n||!Number.isFinite(hs[out])) return {how:''};
+    const fades=(zero,out)=>{ if(out<0||out>=n) return {how:''}; if(!Number.isFinite(hs[out])) return {o:xs[zero],how:'edge'};   /* edge: a side stops being defined here */
       let z=xs[zero], o=xs[out]; for(let i=0;i<60;i++){ const m=(z+o)/2; if(h(m)===0) z=m; else o=m; }
       const step=1e-6*Math.max(1,Math.abs(o))*(xs[out]>xs[zero]?1:-1); sc=0; const y=Math.abs(h(o+step)), far=Math.abs(h(o+10*step));
       return {o,how:y<=1e-12*sc||y<1e-290||(y<1e-12*Math.max(1,Math.abs(o))&&far<2*y)?'gone':y<1e-3&&far>40*y?'gentle':''}; };   /* gone: next to nothing, or a tiny level rest as in tanh x − 1 = 0; gentle: leaves 0 as 1 − cos x does, faster than in proportion */
     const L=fades(k,k-1), R=fades(e,e+1);
-    const both=L.how&&R.how, wide=both&&Math.abs(R.o-L.o)>1e-5*Math.max(1,Math.abs(L.o));
+    const both=L.how&&R.how, edge=L.how==='edge'||R.how==='edge', size=both?Math.max(1,Math.abs(L.o)):1, width=Math.abs((R.o??xs[e])-(L.o??xs[k]));
+    /* in x + 70 = 70 every tiny x rounds away: a run this short is one root seen through rounding, however its ends look */
+    const tight=width<=1e-7*Math.max(1,Math.abs(xs[k])), wide=both&&width>1e-5*size;
     /* rounding flattens the bottom of 1 − cos x or (x − 1)²⁰⁰: one root in the middle. (|x| − x)² = 0 leaves gently too, but holds all the way to one side. */
-    if(L.how==='gone'||R.how==='gone'||(both&&!wide)){ flat.fill(1,k,e+1); if(both) push((L.o+R.o)/2); } else range=true;
+    if(tight||L.how==='gone'||R.how==='gone'||(both&&!wide)){ flat.fill(1,k,e+1); if(tight||(both&&!(edge&&wide))) push(xs[k]<=0&&xs[e]>=0?0:((L.o??xs[k])+(R.o??xs[e]))/2); } else range=true;
     k=e;
   }
   if(range){ V.x=old; const some=[]; some.range=true; return some; }
@@ -1014,6 +1036,7 @@ function solve(l,r){
     }
     if(!Number.isFinite(a)||!Number.isFinite(b)) return;
     if(a===0){ push(xs[k]); return; }
+    if(jumps&&b!==0&&Math.min(Math.abs(a),Math.abs(b))>1e-9) for(const q of EASY){ const c=Math.round((xs[k]+xs[k+1])/2*q)/q; if(c>xs[k]&&c<xs[k+1]&&h(c)===0) push(c); }
     if(opp(a,b)){ cross(xs[k],xs[k+1],a,b); return; }
     if(!(k>0&&Number.isFinite(p)&&Math.abs(a)<Math.abs(p)&&Math.abs(a)<=Math.abs(b)&&!opp(a,p))) return;
     const s=a<0?-1:1, ph=(Math.sqrt(5)-1)/2; let lo=xs[k-1],hi=xs[k+1];
@@ -1049,7 +1072,7 @@ function evaluate(row){ return withBudget(3000,()=>evaluate0(row)); }
 function evaluate0(row){
   const src=ser(row); if(!src) throw synErr();
   const f=compile(src); CMODE=S.cplx||f.hasI;
-  if(f.eq) return {sol:solve(f.eq.l,f.eq.r)};
+  if(f.eq) return {sol:solve(f.eq.l,f.eq.r,f.jumps)};
   const v=clean(f());
   if(typeof v==='boolean') return v;
   if(isN(v)){ if(Number.isNaN(v)||(!Number.isFinite(v)&&!/∞|lim/.test(src))) throw new CalcError('math'); return v; }
@@ -1068,7 +1091,7 @@ function decRow(v,forceSci){
   if(fmt==='sci'||fmt==='fix'){ const [m,e]=v.toExponential(d).split('e'); return sciRow(m,parseInt(e,10)); }
   if(fmt==='eng'){
     if(v===0) return sciRow((0).toFixed(d),0);
-    let e=Math.floor(Math.log10(Math.abs(v))/3)*3, m=v/Math.pow(10,e), ms=m.toFixed(d);
+    let e=Math.floor(Math.log10(Math.abs(v))/3)*3, m=e<-300?v*1e30/Math.pow(10,e+30):v/Math.pow(10,e), ms=m.toFixed(d);   /* 10⁻³²⁴ itself is too small to hold */
     if(Math.abs(parseFloat(ms))>=1000){ e+=3; ms=(m/1000).toFixed(d); }
     return sciRow(ms,e);
   }
@@ -1090,7 +1113,7 @@ function exactRow(v,src){
     r=ratApprox(a/Math.PI,360,1e-13);
     if(r){ const nu=[...(r[0]===1?[]:chars(r[0])),C('π')]; return sgn(r[1]===1?nu:[{t:'frac',a:nu,b:chars(r[1])}]); }
   }
-  if(/sqrt|nroot|sin|cos|tan|\^|∠|i/.test(src)){
+  if(/sqrt|nroot|sin|cos|tan|sec|csc|cot|\^|∠|i/.test(src)){
     r=ratApprox(a*a,9999,1e-13);
     if(r&&r[0]<1e7){
       let n=r[0]*r[1], s=1, q=r[1];
@@ -1132,7 +1155,8 @@ function valueRow(v,o){
   return [C('?')];
 }
 function dmsRow(v){
-  const neg=v<0; let t=Math.round(Math.abs(v)*360000);
+  if(!(Math.abs(v)<1e10)) return decRow(v);   /* ∞, or too large for minutes and seconds to mean anything */
+  const t=Math.round(Math.abs(v)*360000), neg=v<0&&t>0;
   const d=Math.floor(t/360000), m=Math.floor((t-d*360000)/6000), s=(t-d*360000-m*6000)/100;
   return [...(neg?[C('−')]:[]),...chars(d),C('°'),...chars(m),C('′'),...chars(s),C('″')];
 }
@@ -1264,7 +1288,7 @@ const TYPEDMAP={randint:'c:randint(',ncr:'c:nCr(',npr:'c:nPr(',rand:'c:Ran#',asi
 class Editor{
   constructor(host,opts={}){
     this.host=host; this.root=opts.row||[]; this.cur={row:this.root,i:this.root.length};
-    this.onChange=opts.onChange||(()=>{});
+    this.onChange=opts.onChange||(()=>{}); this.autoBox=null; this.boxed=new WeakSet();
     host.addEventListener('pointerdown',e=>this.click(e));
     host.addEventListener('focus',()=>{ if(active!==this) setActive(this); });
     this.render();
@@ -1289,15 +1313,24 @@ class Editor{
   type(v){
     /* a typed function name such as "sin" already opened its bracket, so skip a "(" typed straight after it */
     const ap=this.autoParen; if(v==='('&&ap&&ap.row===this.cur.row&&ap.i===this.cur.i){ this.autoParen=null; return; }
-    /* typed "sqrt(" or "abs(": the box stands in for the bracket, so the matching ")" steps out of the box */
-    const ab=this.autoBox;
-    if(ab){
-      if(this.cur.row!==ab.row) this.autoBox=null;
-      else if(!ab.open){ if(v==='('&&!ab.row.length){ ab.open=true; ab.depth=0; return; } this.autoBox=null; }
-      else if(v==='(') ab.depth++;
-      else if(v===')'){ if(ab.depth>0) ab.depth--; else if(this.cur.i===ab.row.length){ this.autoBox=null; this.move(1); return; } }
-    }
+    /* typed "sqrt(" or "abs(": the box stands in for the bracket */
+    const box=this.autoBox; this.autoBox=null;
+    if(v==='('&&box&&box===this.cur.row&&!box.length){ this.boxed.add(box); return; }
+    if(v===')'&&this.leave()) return;
     this.ins(C(v)); this.changed();
+  }
+  /* ")" typed at the end of a box where no bracket is open belongs to a bracket further out: step out to it, so that
+     sqrt(3^2+16), sqrt(sin(x)+1) and sin(1/2) can be typed as they are read. False if there is no such bracket. */
+  leave(){
+    const open=(row,end)=>{ let d=0; for(let k=0;k<end;k++){ const n=row[k]; if(n.t!=='c') continue; if(n.v.endsWith('(')) d++; else if(n.v===')'&&d) d--; } return d; };
+    let row=this.cur.row; if(this.cur.i!==row.length||open(row,row.length)) return false;
+    for(;;){
+      const p=findParent(this.root,row); if(!p) return false;
+      if(this.boxed.has(row)){ this.boxed.delete(row); this.cur={row:p.prow,i:p.idx+1}; this.render(); return true; }
+      if(open(p.prow,p.idx)){ this.cur={row:p.prow,i:p.idx+1}; this.ins(C(')')); this.changed(); return true; }
+      if(p.idx!==p.prow.length-1) return false;
+      row=p.prow;
+    }
   }
   insPow(str){ this.ins({t:'pow',a:chars(str)}); this.changed(); }
   insRow(row){ row.forEach(n=>this.ins(n)); this.changed(); }
@@ -1334,7 +1367,7 @@ class Editor{
       if(s.endsWith(nm)){
         const st=this.cur.i-nm.length; row.splice(st,nm.length); this.cur.i=st;
         const a=TYPEDMAP[nm];
-        if(a[0]==='s'){ this.struct(a.slice(2)); if(a==='s:sqrt'||a==='s:abs') this.autoBox={row:this.cur.row,open:false}; return; }
+        if(a[0]==='s'){ this.struct(a.slice(2)); if(a==='s:sqrt'||a==='s:abs') this.autoBox=this.cur.row; return; }
         const n=C(a.slice(2)); if(nm==='rand') n.typed=true; /* only a typed Ran# turns back into letters */
         this.ins(n); this.changed();
         if(a.endsWith('(')) this.autoParen={row,i:this.cur.i};
@@ -1671,7 +1704,7 @@ const ONLINE=PLATFORM==='web'&&typeof location!=='undefined'&&location.hostname=
 /* On the website only: the manifest and service worker make it installable and usable offline after the first visit. */
 if(ONLINE&&typeof navigator!=='undefined'&&'serviceWorker' in navigator){ try{
   const m=document.createElement('link'); m.rel='manifest'; m.href='manifest.webmanifest'; document.head.appendChild(m);
-  const t=document.createElement('meta'); t.name='theme-color'; t.content='#1f4fd8'; document.head.appendChild(t);
+  const t=document.createElement('meta'); t.name='theme-color'; t.id='themeColor'; document.head.appendChild(t);
   navigator.serviceWorker.register('sw.js').catch(()=>{});
 }catch(e){} }
 /* Light/Dark/Match system. The CSS keys off data-theme on <html>; the apps are told too so the
@@ -1683,6 +1716,7 @@ const sysDark=()=>SYS_DARK!==null?SYS_DARK:matchMedia('(prefers-color-scheme: da
 const isDark=()=>S.theme==='dark'||(S.theme==='system'&&sysDark());
 window.setSystemDark=d=>{ SYS_DARK=!!d; if(S.theme==='system') applyTheme(); };
 function tellPlatformTheme(){
+  { const t=document.getElementById('themeColor'); if(t) t.content=isDark()?'#0e1216':'#e6ebf1'; }   /* the website's toolbar follows the page's --bg */
   try{ if(window.AndroidTheme&&typeof AndroidTheme.setDark==='function') AndroidTheme.setDark(isDark()); }catch(e){}
   try{ const T=window.__TAURI_INTERNALS__; if(PLATFORM==='windows'&&T&&typeof T.invoke==='function') T.invoke('set_theme',{theme:S.theme}).catch(()=>{}); }catch(e){}
 }
@@ -1749,8 +1783,10 @@ const UNITS={
   Temperature:{'°C':0,'°F':0,K:0}
 };
 const conv={cat:'Length',from:'inch',to:'mm',val:'1'}, statS={text:'12\n15\n11\n18\n14'}, matS={r:3,c:3}, baseS={val:'255',b:10};
+/* a whole box must be one number: parseFloat alone would read 1,5 as 1 */
+function strictNum(t){ t=String(t).trim().replace(/−/g,'-'); return /^[-+]?(\d+\.?\d*|\.\d+)(e[-+]?\d+)?$/i.test(t)?parseFloat(t):NaN; }
 function convert(){
-  const v=parseFloat(String(conv.val).replace(/−/g,'-')); if(!Number.isFinite(v)) return NaN;
+  const v=strictNum(conv.val); if(!Number.isFinite(v)) return NaN;
   if(conv.cat==='Temperature'){
     const k=conv.from==='°C'?v+273.15:conv.from==='°F'?(v-32)*5/9+273.15:v;
     return conv.to==='°C'?k-273.15:conv.to==='°F'?(k-273.15)*9/5+32:k;
@@ -1846,8 +1882,8 @@ function renderTools(){
     const lab=(t,f)=>{ const l=el('label','',t); l.htmlFor=f; return l; };
     const units=Object.keys(UNITS[conv.cat]);
     r1.append(lab('Quantity','cvCat'),sel('cvCat',Object.keys(UNITS),conv.cat,v=>{ conv.cat=v; const u=Object.keys(UNITS[v]); conv.from=u[0]; conv.to=u[1]; renderTools(); }));
-    const inp=el('input'); inp.id='cvVal'; inp.value=conv.val; inp.inputMode='decimal'; inp.style.width='110px';
-    const res=el('strong'); const upd=()=>{ const v=convert(); res.textContent=Number.isFinite(v)?String(Number(v.toPrecision(10))).replace('-','−')+' '+conv.to:'Enter a number'; };
+    const inp=el('input'); inp.id='cvVal'; inp.value=conv.val; inp.inputMode='decimal'; inp.dataset.extra='−'; inp.style.width='110px';
+    const res=el('strong'); const upd=()=>{ const v=convert(); res.textContent=Number.isFinite(v)?String(Number(v.toPrecision(10))).replace('-','−')+' '+conv.to:'Enter a number, such as 1.5'; };
     inp.oninput=()=>{ conv.val=inp.value; upd(); };
     r2.append(lab('Convert','cvVal'),inp,sel('cvFrom',units,conv.from,v=>{ conv.from=v; upd(); }),el('span','','to'),sel('cvTo',units,conv.to,v=>{ conv.to=v; upd(); }));
     const ib=el('button','btn','Insert result'); ib.type='button'; ib.onclick=()=>insValue(convert());
@@ -1974,10 +2010,10 @@ function drawGraph(){
     ctx.strokeStyle=css('--c'+(fi%6+1)); ctx.lineWidth=2; ctx.lineJoin='round'; ctx.beginPath();
     let pen=false, py=0, pY=0;
     /* a curve that takes over a second (a sum or integral inside) is marked too slow and not drawn again until edited */
-    const t0=Date.now();
-    for(let i=0;i<n;i++){
-      if((i&15)===15&&Date.now()-t0>1000){ o.slow=true; if(o.li){ o.li.classList.add('slow'); o.li.querySelector('.warn').textContent='too slow to graph'; } break; }
+    withBudget(1000,()=>{ for(let i=0;i<n;i++){
       const x=view.x0+i*sx; V.x=x; const y=realOf(f);
+      /* EXPIRED: time ran out inside this one point */
+      if(EXPIRED||((i&15)===15&&Date.now()>DEADLINE)){ o.slow=true; if(o.li){ o.li.classList.add('slow'); o.li.querySelector('.warn').textContent='too slow to graph'; } break; }
       ys[i]=y;
       if(!Number.isFinite(y)){ pen=false; continue; }
       const Yp=Math.max(-1e4,Math.min(1e4,Y(y)));
@@ -1987,7 +2023,7 @@ function drawGraph(){
       }
       if(pen) ctx.lineTo(i,Yp); else ctx.moveTo(i,Yp);
       pen=true; py=y; pY=Yp;
-    }
+    } });
     ctx.stroke(); samples.push(o.slow?null:ys);
   });
 
@@ -2058,7 +2094,7 @@ function hover(px,py){
   for(const p of pois){ const d=Math.hypot(X(p.x)-px,Y(p.y)-py); if(d<bd){ bd=d; best=p; } }
   if(!best){
     const x=view.x0+px*(view.x1-view.x0)/W, old=V.x; let d0=40; CMODE=false;
-    fns.forEach((o,fi)=>{ if(!o.on||!o.f) return; V.x=x; const y=realOf(o.f); if(!Number.isFinite(y)) return; const d=Math.abs(Y(y)-py); if(d<d0){ d0=d; best={x,y,fi,kind:''}; } });
+    fns.forEach((o,fi)=>{ if(!o.on||!o.f||o.slow) return; V.x=x; const y=realOf(o.f); if(!Number.isFinite(y)) return; const d=Math.abs(Y(y)-py); if(d<d0){ d0=d; best={x,y,fi,kind:''}; } });
     V.x=old;
   }
   trace=best; drawOver();
@@ -2110,9 +2146,9 @@ $('#pTrig').onclick=()=>{ limitsSet(); const r=S.ang==='deg'?360:S.ang==='grad'?
 const WIN={wx0:'x0',wx1:'x1',wy0:'y0',wy1:'y1'};
 function syncWin(){ if(!$('#win').classList.contains('open')) return; for(const id in WIN){ const i=$('#'+id); if(document.activeElement!==i) i.value=String(Number(view[WIN[id]].toPrecision(6))); } }
 for(const id in WIN) $('#'+id).addEventListener('change',e=>{
-  const v=parseFloat(e.target.value.replace(/−/g,'-')), nv={...view,[WIN[id]]:v};
+  const v=strictNum(e.target.value), nv={...view,[WIN[id]]:v};
   const wide=(a,b)=>b-a>1e-9*Math.max(1,Math.abs(a),Math.abs(b));
-  if(Number.isFinite(v)&&Math.abs(v)<1e15&&wide(nv.x0,nv.x1)&&wide(nv.y0,nv.y1)){ limitsSet(); view=nv; trace=null; draw(); save(); } else syncWin();
+  if(Number.isFinite(v)&&Math.abs(v)<1e15&&wide(nv.x0,nv.x1)&&wide(nv.y0,nv.y1)){ limitsSet(); view=nv; trace=null; draw(); save(); } else e.target.value=String(Number(view[WIN[id]].toPrecision(6)));
 });
 
 /* vW × vH is the plot size that view's limits belong to. When the plot changes size (the phone is turned, the keypad opens)
@@ -2161,6 +2197,33 @@ document.addEventListener('focusin',e=>{ const b=e.target; if(!isBox(b)) return;
   if($('#win').contains(b)) winHold=true;
   if($('#app').contains(b)) setTimeout(()=>{ hideKeys(); if(document.activeElement===b) keepInView(b); },0); });
 document.addEventListener('focusout',()=>{ clearTimeout(typeT); typeT=setTimeout(()=>{ if(!isBox(document.activeElement)){ document.documentElement.classList.remove('typing'); rW=W; rH=H; } },400); });
+/* The number pad of a phone's keyboard has no "/" (Android) or no minus sign (iPhone). While such a box is being filled in,
+   a few small keys float just above the keyboard; data-extra on the box lists them. "␣" is the gap in 1 1/2. */
+const extra=el('div','extra'); extra.id='extraKeys'; extra.hidden=true; document.body.appendChild(extra);
+const EXTRA_NAMES={'−':'Minus: change the sign','/':'Fraction bar','␣':'Space, as in 1 1/2'};
+function placeExtra(){
+  const b=document.activeElement; if(extra.hidden||!isBox(b)) return;
+  const v=window.visualViewport, L=v?v.offsetLeft:0, T=v?v.offsetTop:0, R=L+(v?v.width:innerWidth), B=T+(v?v.height:innerHeight), w=extra.offsetWidth, h=extra.offsetHeight, q=b.getBoundingClientRect();
+  /* the first corner that doesn't cover the box being filled in */
+  const spots=[[R-w-8,B-h-8],[L+8,B-h-8],[R-w-8,T+8],[L+8,T+8]], clear=([x,y])=>x>=q.right+4||x+w<=q.left-4||y>=q.bottom+4||y+h<=q.top-4;
+  const [x,y]=spots.find(clear)||spots[0]; extra.style.left=x+'px'; extra.style.top=y+'px';
+}
+function showExtra(b){
+  const keys=isBox(b)&&b.dataset.extra&&matchMedia('(pointer: coarse)').matches?b.dataset.extra:'';
+  extra.hidden=!keys; if(!keys) return;
+  extra.textContent=''; [...keys].forEach(k=>{ const c=el('button','btn',k==='␣'?'space':k); c.type='button'; c.setAttribute('aria-label',EXTRA_NAMES[k]);
+    c.addEventListener('pointerdown',e=>e.preventDefault());   /* the box keeps the focus, so the phone's keyboard stays open */
+    c.onclick=()=>{ const t=document.activeElement; if(!isBox(t)) return;
+      if(k==='−'){ const at=t.selectionStart, had=/^\s*[−-]/.test(t.value); t.value=had?t.value.replace(/^\s*[−-]/,''):'−'+t.value; const p=Math.max(0,at+(had?-1:1)); t.setSelectionRange(p,p); }
+      else t.setRangeText(k==='␣'?' ':k,t.selectionStart,t.selectionEnd,'end');
+      t.dispatchEvent(new Event('input',{bubbles:true})); };
+    extra.appendChild(c); });
+  placeExtra();
+}
+document.addEventListener('focusin',e=>showExtra(e.target));
+document.addEventListener('focusout',()=>setTimeout(()=>{ if(!isBox(document.activeElement)) extra.hidden=true; },0));
+if(window.visualViewport){ visualViewport.addEventListener('resize',placeExtra); visualViewport.addEventListener('scroll',placeExtra); }
+addEventListener('resize',placeExtra); addEventListener('scroll',placeExtra,{capture:true,passive:true});
 edgeFade($('.status'));
 /* Android's Back button and gesture: close whatever is open on top; false lets the app itself close. */
 window.appBack=()=>{

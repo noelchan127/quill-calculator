@@ -103,10 +103,6 @@ the file anywhere else, delete it and download it from here instead.
 
 ## Known limitations
 
-- **Fractions on phones:** the Geometry boxes and the Matrix calculator's cells open the phone's number pad,
-  which has no "/" key, so fractions and mixed numbers (3/4, 1 1/2) can't be typed there on Android. Enter them
-  as decimals instead (0.75, 1.5).
-  Fractions work when typing on a computer keyboard.
 - **Some integrals to infinity:** ones that keep swinging all the way, such as ∫ sin(x)/x from 0 to ∞, say "No reliable
   answer" even when an exact value exists.
 - **Equations are solved numerically** for x between −10¹² and 10¹² (polynomials in Solve are worked out exactly where possible).

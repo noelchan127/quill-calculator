@@ -125,7 +125,10 @@ function rat(a){
   return null;
 }
 const MF={sin:Math.sin,cos:Math.cos,tan:Math.tan,sec:x=>1/Math.cos(x),csc:x=>1/Math.sin(x),cot:x=>1/Math.tan(x),asin:Math.asin,acos:Math.acos,atan:Math.atan,sinh:Math.sinh,cosh:Math.cosh,tanh:Math.tanh,asinh:Math.asinh,acosh:Math.acosh,atanh:Math.atanh,log:Math.log,log10:Math.log10,sqrt:Math.sqrt,abs:Math.abs,exp:Math.exp,sign:Math.sign};
-function evalAst(a,env){
+/* OVER is set when any part of the sum overflows: a finite answer such as cosh(9)³/∞ = 0 is then no evidence either way */
+let OVER=false;
+function evalAst(a,env){ const r=evalAst0(a,env); if(r===Infinity||r===-Infinity) OVER=true; return r; }
+function evalAst0(a,env){
   switch(a.k){
     case 'num': return parseFloat(a.v);
     case 'sym': if(a.n in env) return env[a.n]; if(a.n==='pi') return Math.PI; if(a.n==='e') return Math.E; if(a.n==='Infinity') return Infinity; if(a.n==='i') return NaN; return 0.61+(a.n.charCodeAt(0)%7)/4.3;
@@ -137,7 +140,7 @@ function evalAst(a,env){
     case 'fact': return fact(evalAst(a.a,env));
     case 'fn': {
       if(a.a.length===2&&a.n==='nroot') return nrootR(evalAst(a.a[0],env),evalAst(a.a[1],env));
-      if(a.a.length===2&&a.n==='logb') return Math.log(evalAst(a.a[1],env))/Math.log(evalAst(a.a[0],env));
+      if(a.a.length===2&&a.n==='logb'){ const b=evalAst(a.a[0],env); return b===0?NaN:Math.log(evalAst(a.a[1],env))/Math.log(b); }
       const f=MF[a.n]; return f&&a.a.length===1?f(evalAst(a.a[0],env)):NaN; }
   }
   return NaN;
@@ -146,7 +149,7 @@ function evalAst(a,env){
 const SAME_AT=[0.37,1.21,2.6,-0.83,7.3,-5.9,13.7,-17.2,41.3,112.5,-260.1,1033.7,9871.3,-23456.7];
 function sameFn(a,b,v){
   let seen=0;
-  for(const x of SAME_AT){ const p=evalAst(a,{[v]:x}), q=evalAst(b,{[v]:x}); if(!Number.isFinite(p)||!Number.isFinite(q)) continue; seen++; if(Math.abs(p-q)>1e-6*(1+Math.abs(p))) return false; }
+  for(const x of SAME_AT){ OVER=false; const p=evalAst(a,{[v]:x}), q=evalAst(b,{[v]:x}); if(OVER||!Number.isFinite(p)||!Number.isFinite(q)) continue; seen++; if(Math.abs(p-q)>1e-6*(1+Math.abs(p))) return false; }
   return seen>0;
 }
 /* false only if a and b give clearly different values somewhere both are defined (a domain change is allowed):
@@ -154,7 +157,7 @@ function sameFn(a,b,v){
 /* SAME_AT plus small points, so functions defined only near 0 (acos(5x) lives in −0.2…0.2) get checked too */
 const CHECK_AT=[0.07,-0.11,0.19,...SAME_AT];
 function agrees(a,b,v){
-  for(const x of CHECK_AT){ const p=evalAst(a,{[v]:x}), q=evalAst(b,{[v]:x}); if(Number.isFinite(p)&&Number.isFinite(q)&&Math.abs(p-q)>1e-6*(1+Math.abs(p))) return false; }
+  for(const x of CHECK_AT){ OVER=false; const p=evalAst(a,{[v]:x}), q=evalAst(b,{[v]:x}); if(!OVER&&Number.isFinite(p)&&Number.isFinite(q)&&Math.abs(p-q)>1e-6*(1+Math.abs(p))) return false; }
   return true;
 }
 /* Is d really the derivative of f? Compared with a numerical derivative at the SAME_AT points, skipping points where
@@ -163,8 +166,9 @@ function agrees(a,b,v){
 function derivCheck(f,d,v){
   let seen=0;
   for(const x of CHECK_AT){
+    OVER=false;
     const nd=h=>(evalAst(f,{[v]:x+h})-evalAst(f,{[v]:x-h}))/(2*h), h=1e-4*(1+Math.abs(x)), a=nd(h), b=nd(h/10), y=evalAst(d,{[v]:x});
-    if(![a,b,y].every(Number.isFinite)||Math.abs(a-b)>1e-4*(1+Math.abs(b))) continue;
+    if(OVER||![a,b,y].every(Number.isFinite)||Math.abs(a-b)>1e-4*(1+Math.abs(b))) continue;
     seen++; if(Math.abs(b-y)>1e-4*(1+Math.abs(b))) return 'bad';
   }
   return seen?'ok':'unknown';
@@ -304,8 +308,8 @@ function D0(a,v,st,at){
       return log('Logarithmic differentiation: (uᵛ)′ = uᵛ·(v′·ln u + v·u′/u)',A.mul(a,A.add(A.mul(dn,A.fn('log',u)),A.div(A.mul(n,du),u))));
     }
     case 'fn': {
-      if(a.n==='nroot'&&a.a.length===2&&free(a.a[0],v)) return D0(A.pow(a.a[1],A.div(A.num(1),a.a[0])),v,st,at);
-      if(a.n==='logb'&&a.a.length===2&&free(a.a[0],v))return D0(A.div(A.fn('log',a.a[1]),A.fn('log',a.a[0])),v,st,at); /* change of base: log_b u = ln u ÷ ln b */
+      if(a.n==='nroot'&&a.a.length===2) return D0(A.pow(a.a[1],A.div(A.num(1),a.a[0])),v,st,at);
+      if(a.n==='logb'&&a.a.length===2) return D0(A.div(A.fn('log',a.a[1]),A.fn('log',a.a[0])),v,st,at); /* change of base: log_b u = ln u ÷ ln b */
       const f=DT[a.n]; if(!f||a.a.length!==1) throw new Error('nosteps');
       const u=a.a[0], inner=u.k!=='sym', du=inner?D(u,v,st):null, nm=FNAME[a.n]||a.n;
       return log('Derivative of '+nm+(inner?', then the chain rule: multiply by the derivative of the inside':''),du?A.mul(f(u),du):f(u));
@@ -530,13 +534,11 @@ function triSvg(s,nm,opt){
   if(opt.vertices){ body+=svgT(P[0][0]-6,P[0][1]+4,'A','end')+svgT(P[1][0]+6,P[1][1]+4,'B')+svgT(P[2][0],P[2][1]-7,'C','middle'); }
   const la=nm[0]+' = '+g8(a), lb=nm[1]+' = '+g8(b), lc=nm[2]+' = '+g8(c), ax=ox+(x+r)/2*sc+8, bx=ox+x/2*sc-8, my=oy-y*sc/2-lift;
   body+=svgT(ox+r*sc/2,oy+16,lc,'middle')+svgT(ax,my,la)+svgT(bx,my,lb,'end');
-  // Track how far the labels reach so none is cut off at the edges.
-  let minX=Math.min(P[0][0],P[2][0],bx-txtW(lb),ox+r*sc/2-txtW(lc)/2, opt.vertices?P[0][0]-6-txtW('A'):Infinity), maxX=Math.max(P[1][0],P[2][0],ax+txtW(la),ox+r*sc/2+txtW(lc)/2, opt.vertices?P[1][0]+6+txtW('B'):-Infinity);
   if(opt.height){ const foot=[P[2][0],P[0][1]], ly=(P[2][1]+3*foot[1])/4, room=(P[1][0]-P[0][0])/2*(ly-P[2][1])/(foot[1]-P[2][1]||1);
     body+=svgL(P[2][0],P[2][1],foot[0],foot[1],SVGD);
     if(5+txtW(opt.height)+4<room&&foot[1]-P[2][1]>36) body+=svgT(P[2][0]+5,ly+4,opt.height);
-    else { const dx=Math.max(P[1][0],ax+txtW(la))+12; body+=dimV(dx,P[2][1],foot[1],opt.height); maxX=Math.max(maxX,dx+7+txtW(opt.height)); } }
-  void minX; return svgWrap(Math.max(P[0][0],P[1][0],P[2][0])+8,y*sc+48+lift,body,'Triangle');
+    else { const dx=Math.max(P[1][0],ax+txtW(la))+12; body+=dimV(dx,P[2][1],foot[1],opt.height); } }
+  return svgWrap(Math.max(P[0][0],P[1][0],P[2][0])+8,y*sc+48+lift,body,'Triangle');
 }
 /* Radius label: centred on the radius when it fits inside the circle, otherwise just outside, to the right. */
 const rLab=(cx,y,R,t)=>txtW(t)<R-12?svgT(cx+R/2,y,t,'middle'):svgT(cx+R+6,y+10,t);
@@ -574,204 +576,20 @@ const FIG={
     body+=svgT(x+dl/2,y+dh+16,'l = '+g8(l),'middle')+svgT(x-7,y+dh/2+4,'h = '+g8(h),'end')+svgT(Math.max((F[2][0]+B[2][0])/2+8,x+dl/2+txtW('l = '+g8(l))/2+10),(F[2][1]+B[2][1])/2+10,'w = '+g8(w));
     return svgWrap(x+dl+dx+20,dh+dy+36,body,'Cuboid',f.stretched); }
 };
+/* the engine leaves √1 and √4 standing in its integrals, as in asin(sqrt(1)^(-1)*x): work them out */
+const tidyRoots=s=>s.replace(/(?<![\w.^])sqrt\((\d+)\)/g,(m,n)=>{ const r=Math.sqrt(+n); return Number.isInteger(r)&&r<1e6?String(r):m; }).replace(/(?<![\w.^])(\d+)\^\(-1\)/g,(m,n)=>n==='1'?'1':'(1/'+n+')');
 /* does differentiating F (text from the engine) give back g? seen: how many points could be compared */
-function antiCheck(F,g,v){
-  let seen=0; try{ const FA=parseCAS(F), chk=x=>{ const h=1e-5, d=(evalAst(FA,{[v]:x+h})-evalAst(FA,{[v]:x-h}))/(2*h), y=g(x); if(!Number.isFinite(d)||!Number.isFinite(y)) return true; seen++; return Math.abs(d-y)<1e-4*(1+Math.abs(y)); };
-    let ok=[0.41,1.27,2.3].every(chk); if(ok&&!seen) ok=CHECK_AT.every(chk); return {ok,seen};
+function antiCheck(F,g,v,allowI){
+  let seen=0; try{ const FA=parseCAS(F), chk=x=>{ const h=1e-5*Math.max(1,Math.abs(x)), d=(evalAst(FA,{[v]:x+h})-evalAst(FA,{[v]:x-h}))/(2*h), y=g(x); if(!Number.isFinite(d)||!Number.isFinite(y)) return true; seen++; return Math.abs(d-y)<1e-4*(1+Math.abs(y)); };
+    let ok=[0.41,1.27,2.3].every(chk); if(ok&&!seen) ok=CHECK_AT.every(chk);
+    /* nothing could be compared and the answer needs i: the integrand, such as √(−x² − 1), has no real values to integrate */
+    if(!seen&&!allowI&&hasSym(FA,'i')) ok=false; return {ok,seen};
   }catch(e){ return {ok:false,seen}; }
 }
-if(typeof module!=='undefined') module.exports={antiCheck,agrees,derivCheck,plainNum,casStr,parseCAS,astStr,P,casRow,D,sameFn,evalAst,intRule,splitConst,rref,fdet,parseCell,fr,fstr,GEO,geoNum,triAngle,triSvg,FIG,svgWrap,A,listOf,splitTop,fmulM,identF,frow};
-
-/*UI*/
-if(typeof document!=='undefined'){
-const SV={tool:'deriv',
-  d:{row:[C('x'),{t:'pow',a:[C('2')]},C('sin('),C('x'),C(')')],v:'x',n:1},
-  i:{row:[C('x'),C('e'),{t:'pow',a:[C('x')]}],lo:[],hi:[],v:'x'},
-  a:{row:[C('x'),{t:'pow',a:[C('2')]},C('−'),C('5'),C('x'),C('+'),C('6'),C('='),C('0')],v:'x'},
-  m:{r:3,c:3,A:[['2','1','−1'],['−3','−1','2'],['−2','1','2']],br:3,bc:1,B:[['8'],['−11'],['−3']]},
-  g:{shape:'tri',vals:{tri:{a:'3',b:'4',c:'5'},pyth:{a:'3',b:'4'},iso:{a:'5',b:'6'},circle:{r:'2'},sector:{r:'3',t:'60'},rect:{w:'4',h:'3'},poly:{n:'6',s:'2'},sphere:{r:'3'},cyl:{r:'2',h:'5'},cone:{r:'3',h:'4'},box:{l:'4',w:'3',h:'2'}}},
-  out:{}
-};
-const TOOLS=[['deriv','Derivative'],['integ','Integral'],['alg','Algebra'],['mat','Matrix'],['geo','Geometry']];
-const host=$('#solve');
-const needLib=()=>{ if(!getNJ()) throw new SolveError('The algebra library did not load, so symbolic results are unavailable. Check the connection and reload. Matrix and Geometry still work.'); };
-const addMath=(parent,row,cls)=>{ const d=el('div','smath'+(cls?' '+cls:'')); parent.appendChild(d); staticMath(d,row); return d; };
 const eqRow=(l,r)=>[...l,C('='),...r];
 const decOf=s=>{ try{ const v=evalAst(parseCAS(s),{}); return Number.isFinite(v)?v:null; }catch(e){ return null; } };
-
-function show(tool,res){ SV.out[tool]=res; renderOut(); }
-function renderOut(){
-  const o=$('#sout'); if(!o) return; o.textContent=''; const res=SV.out[SV.tool]; if(!res) return;
-  if(res.error){ o.appendChild(el('p','serr',res.error)); return; }
-  (res.blocks||[]).forEach(b=>{
-    o.appendChild(el('h3','',b.title));
-    if(b.row) addMath(o,b.row,'res');
-    if(b.table){ const t=el('div','gtable'); b.table.forEach(([n,v,u])=>{ t.append(el('span','',n),el('strong','',g8(v)+(u||''))); }); o.appendChild(t); }
-    if(b.svg){ const w=el('div','gsvg'); w.innerHTML=b.svg; o.appendChild(w); }
-    if(b.note) o.appendChild(el('p','snote',b.note));
-    if(b.send){ const r=el('div','trow');
-      const s=el('button','btn','Send to calculator'); s.type='button'; s.onclick=()=>{ setView('calc'); setActive(mainEd); mainEd.insRow(clone(b.send)); }; r.appendChild(s);
-      if(b.graph){ const g=el('button','btn','Graph it'); g.type='button'; g.disabled=fns.length>=6; g.onclick=()=>{ fns.push({row:clone(b.send),on:true}); buildFnList(); setView('graph'); draw(); save(); }; r.appendChild(g); }
-      o.appendChild(r); }
-  });
-  if(res.steps&&res.steps.length){
-    o.appendChild(el('h3','','Steps'));
-    const ol=el('ol','steps');
-    o.appendChild(ol);
-    res.steps.forEach(s=>{ if(s.head){ ol.appendChild(el('li','shead',s.label)); return; } const li=el('li'); ol.appendChild(li); if(s.label) li.appendChild(el('div','slabel',s.label)); if(s.row) addMath(li,s.row); });
-  }
-  if(res.note) o.appendChild(el('p','snote',res.note));
-}
-const guard=(tool,f)=>()=>{ try{ show(tool,f()); }catch(e){ show(tool,{error:e instanceof SolveError||e instanceof CalcError?(e instanceof CalcError?(e.kind==='slow'?'This would take too long to work out. Try simpler limits or a smaller range.':'Check the expression: something is missing or out of place.'):e.message):'The algebra engine could not handle this input ('+(e.message||'unknown error')+').'}); } };
-const onlyX=row=>{ try{ const f=compile(ser(row)); return !f.eq; }catch(e){ return false; } };
-const ORD=['','First','Second','Third','Fourth'];
-
-const runDeriv=guard('deriv',()=>{
-  needLib(); const st=SV.d, v=st.v; PV=v; let cur=casStr(st.row), ast=parseCAS(cur); const input=P(ast), steps=[]; let missing=false, corrected=false, unsure=false;
-  for(let k=1;k<=st.n;k++){
-    let res=null, rAst=null, s=[], mine=null;
-    try{ res=NJ('diff('+cur+','+v+')').toString(); rAst=parseCAS(res); }catch(e){ res=null; }   /* it overflows on some plain sums, such as 1/(x+3) + 4/(x+1) */
-    try{ mine=D(ast,v,s); }catch(e){ s=null; }
-    if(!res){
-      if(!s||derivCheck(ast,mine,v)==='bad') throw new SolveError('The algebra engine could not differentiate this.');
-      rAst=mine; try{ const t=parseCAS(NJ(astStr(mine)).toString()); if(derivCheck(ast,t,v)==='ok') rAst=t; }catch(e){}
-      res=astStr(rAst); corrected=true;
-    }else if(s&&!sameFn(mine,rAst,v)&&!(free(rAst,v)&&Math.abs(evalAst(mine,{[v]:0.37})-evalAst(rAst,{}))<1e-9)){
-      /* the steps and the engine disagree: keep whichever passes a numerical check (the engine is sometimes wrong) */
-      if(derivCheck(ast,rAst,v)==='bad'&&derivCheck(ast,mine,v)==='ok'){
-        let best=mine; try{ const t=parseCAS(NJ(astStr(mine)).toString()); if(derivCheck(ast,t,v)==='ok') best=t; }catch(e){}
-        rAst=best; res=astStr(best); corrected=true;
-      }else s=null;
-    }
-    if(!s&&derivCheck(ast,rAst,v)==='bad') unsure=true;
-    if(st.n>1) steps.push({head:true,label:ORD[k]+' derivative'});
-    if(s){ steps.push(...s); steps.push({label:'Simplify',row:P(rAst)}); } else { missing=true; steps.push({label:'No worked steps for this one; the result comes straight from the algebra engine',row:P(rAst)}); }
-    cur=res; ast=rAst;
-  }
-  const out=P(ast), dn=st.n===1?[C('d')]:[C('d'),{t:'pow',a:chars(st.n)}], dd=st.n===1?[C('d'),C(v)]:[C('d'),C(v),{t:'pow',a:chars(st.n)}];
-  return {blocks:[{title:'Result',row:eqRow([{t:'frac',a:dn,b:dd},...paren(input)],out),send:out,graph:v==='x'&&onlyX(out)}],steps,note:unsure?'Warning: a numerical check of this result did not match the derivative. Treat it with caution.':missing?'':corrected?'Each step was checked numerically.':'Each step was checked numerically against the engine’s answer.'};
-});
-
-/* a value the numerical integrator can't vouch for counts as none, so the messages about diverging integrals below apply */
-const numInt=(g,a,b)=>{ try{ return integrateAny(g,a,b); }catch(e){ if(e.kind==='conv') return NaN; throw e; } };
-const runInteg=guard('integ',()=>{
-  needLib(); const st=SV.i, v=st.v; PV=v; const expr=casStr(st.row), ast=parseCAS(expr), input=P(ast);
-  const hasB=st.lo.length||st.hi.length; if(hasB&&!(st.lo.length&&st.hi.length)) throw new SolveError('Fill in both limits, or leave both empty for an indefinite integral.');
-  const g=x=>evalAst(ast,{[v]:x});
-  let F=null; try{ const r=NJ('integrate('+forInt(expr)+','+v+')').toString(); if(!/integrate|defint/.test(r)) F=r; }catch(e){}
-  /* The engine gets some antiderivatives wrong (x·eˣ/(x + 1), eˣ·x·cos x): differentiate its answer numerically and drop one that
-     doesn't give back the integrand. Small test points first; if nothing is defined there, the wider SAME_AT points. */
-  let seen=0;
-  if(F){ const c=antiCheck(F,g,v); seen=c.seen; if(!c.ok) F=null; }
-  const blocks=[], steps=[]; let note='';
-  /* a sum is bracketed, so ∫(3x + sin(x)) dx isn't read as 3x + ∫sin(x) dx */
-  const intHead=(lo,hi)=>[{t:'int',lo:lo||[],hi:hi||[],a:ast.k==='add'?paren(input):input,indef:!lo&&!hi,dv:v}];
-  if(F){
-    const FA=parseCAS(F), out=P(FA);
-    const terms=ast.k==='add'?ast.a:[ast];
-    if(terms.length>1) steps.push({label:'Sum rule: integrate each term separately',row:input});
-    terms.forEach(t=>{
-      const {neg,cs,core}=splitConst(t,v); let r; try{ r=NJ('integrate('+forInt(astStr(t))+','+v+')').toString(); }catch(e){ return; } if(/integrate/.test(r)||!antiCheck(r,x=>evalAst(t,{[v]:x}),v).ok) return;
-      steps.push({label:(cs.length||neg?'Constant multiple rule, then ':'')+intRule(core,v),row:eqRow([{t:'int',lo:[],hi:[],a:P(t),indef:true,dv:v}],casRow(r))});
-    });
-    steps.push({label:'Combine and add the constant of integration',row:[...out,C('+'),C('C')]});
-    note=!seen?'This result could not be checked numerically.':'Checked: differentiating the result numerically gives back the integrand.';
-    if(!hasB) blocks.push({title:'Result',row:eqRow(intHead(),[...out,C('+'),C('C')]),send:out,graph:v==='x'&&onlyX(out)});
-    else{
-      const a=casStr(st.lo), b=casStr(st.hi), num=numInt(g,evalAst(parseCAS(a),{}),evalAst(parseCAS(b),{}));
-      let ex=null; if(!/Infinity/.test(a+b)){ try{ ex=NJ('('+NJ(F,{[v]:'('+b+')'}).toString()+')-('+NJ(F,{[v]:'('+a+')'}).toString()+')').toString(); }catch(e){} }
-      const exv=ex&&decOf(ex), good=exv!==null&&exv!==undefined&&ex&&Math.abs(exv-num)<1e-6*(1+Math.abs(num));
-      if(!good&&!Number.isFinite(num)) throw new SolveError('The integral could not be evaluated over these limits: it may diverge, or the integrand may be undefined somewhere between them.');
-      steps.push({label:'Apply the limits: F(upper) − F(lower)',row:good?casRow(ex):decRow(num)});
-      blocks.push({title:'Result',row:eqRow(intHead(P(parseCAS(a)),P(parseCAS(b))),good?[...casRow(ex),...(rat(parseCAS(ex))?[]:[C('≈'),...decRow(exv)])]:decRow(num)),send:good?casRow(ex):decRow(num)});
-      blocks.push({title:'Antiderivative',row:[...out,C('+'),C('C')]});
-      if(!good) note+=' The definite value shown was computed numerically.';
-    }
-  }else{
-    if(!hasB) throw new SolveError('No closed-form antiderivative was found for this integrand. Add limits to get a numerical value.');
-    const a=casStr(st.lo), b=casStr(st.hi), num=numInt(g,evalAst(parseCAS(a),{}),evalAst(parseCAS(b),{}));
-    if(!Number.isFinite(num)) throw new SolveError('The integral could not be evaluated over these limits: it may be infinite, or the integrand may be undefined somewhere between them.');
-    blocks.push({title:'Result (numerical)',row:eqRow(intHead(P(parseCAS(a)),P(parseCAS(b))),decRow(num)),send:decRow(num)});
-    note='No closed-form antiderivative was found, so this value was computed numerically.';
-  }
-  return {blocks,steps,note};
-});
-
-function runAlg(op){ return guard('alg',()=>{
-  needLib(); const st=SV.a, v=st.v; PV=v; const src=casStr(st.row);
-  if(op!=='solve'){
-    if(src.includes('=')||src.includes(',')) throw new SolveError('Simplify, Expand and Factor take a single expression without = or commas.');
-    const r=NJ(op+'('+src+')').toString(), name={simplify:'Simplified',expand:'Expanded',factor:'Factorised'}[op], out=casRow(r);
-    if(!agrees(parseCAS(src),parseCAS(r),v)) throw new SolveError('The algebra engine could not '+op+' this correctly: its answer failed a numerical check, so it is not shown.');
-    return {blocks:[{title:name,row:eqRow(casRow(src),out),send:out,graph:v==='x'&&onlyX(out)}],note:'Worked steps are not available for '+op+'; the result comes from the algebra engine.'};
-  }
-  const eqs=splitTop(src,',').filter(Boolean);
-  if(eqs.length>1){
-    if(!eqs.every(e=>e.split('=').length===2)) throw new SolveError('Each equation in a system needs exactly one = sign.');
-    /* the engine rewrites the array it is given, so it gets a copy; it throws for systems without a single solution */
-    let sol=null; try{ sol=NJ.solveEquations(eqs.slice()); }catch(e){} if(!sol||!sol.length) throw new SolveError('No unique solution was found for this system.');
-    /* every value must be a plain number or expression, and must satisfy every equation */
-    const env={}; for(const [n,val] of sol){ if(typeof val!=='number'&&typeof val!=='string') throw new SolveError('No unique solution was found for this system.'); env[n]=typeof val==='number'?val:evalAst(parseCAS(String(val)),{}); }
-    if(!eqs.every(e=>{ const [l,r]=e.split('='), a=evalAst(parseCAS(l),env), b=evalAst(parseCAS(r),env); return Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a-b)<=1e-6*(1+Math.abs(a)+Math.abs(b)); }))
-      throw new SolveError('No unique solution was found for this system.');
-    const row=[]; sol.forEach(([n,val],i)=>{ if(i) row.push(C(','),C(' ')); const r=typeof val==='number'?ratApprox(val,99999,1e-11):null; row.push(C(n),C('='),...(r?frow(fr(r[0],r[1])):typeof val==='number'?decRow(val):casRow(String(val)))); });
-    return {blocks:[{title:'Solution',row}],note:'Systems are solved by the algebra engine (elimination); worked steps are not shown. Use the Matrix calculator for row-by-row steps on linear systems.'};
-  }
-  const parts=src.split('='); if(parts.length>2) throw new SolveError('Use a single = sign.');
-  const p=parts.length===2?'('+parts[0]+')-('+parts[1]+')':src, steps=[];
-  let cf=null; try{ const ex=NJ('expand('+p+')').toString(), c=listOf(NJ('coeffs('+ex+','+v+')').toString());
-    const chk=parseCAS(c.map((x,k)=>'('+x+')*'+v+'^'+k).join('+')); if(c.length>1&&c.every(x=>free(parseCAS(x),v))&&sameFn(chk,parseCAS(p),v)) cf={c,ex}; }catch(e){}
-  if(cf){
-    const n=cf.c.length-1, std=eqRow(casRow(cf.ex),[C('0')]);
-    steps.push({label:'Move everything to one side and collect terms',row:std});
-    if(n===1){ const [b,a]=cf.c; steps.push({label:'Isolate the '+v+' term',row:eqRow(casRow('('+a+')*'+v),casRow('-('+b+')'))},{label:'Divide both sides by the coefficient of '+v,row:eqRow([C(v)],casRow(NJ('-('+b+')/('+a+')').toString()))}); }
-    else if(n===2){
-      const [c0,b,a]=cf.c, disc=NJ('('+b+')^2-4*('+a+')*('+c0+')').toString(), dv=decOf(disc);
-      steps.push({label:'Identify the coefficients of a'+v+'² + b'+v+' + c = 0',row:[C('a'),C('='),...casRow(a),C(','),C(' '),C('b'),C('='),...casRow(b),C(','),C(' '),C('c'),C('='),...casRow(c0)]});
-      let fac=null; try{ fac=NJ('factor('+cf.ex+')').toString(); }catch(e){}
-      if(fac&&reallyFactors(fac,v)&&!/sqrt|\^\(?1\/2/.test(fac)) steps.push({label:'It factorises, so each bracket can be set to zero',row:eqRow(casRow(fac),[C('0')])});
-      steps.push({label:'Discriminant: Δ = b² − 4ac',row:eqRow([C('Δ')],casRow(disc))});
-      if(dv!==null) steps.push({label:dv>1e-12?'Δ is positive, so there are two real solutions':Math.abs(dv)<=1e-12?'Δ is zero, so there is one repeated solution':'Δ is negative, so the solutions are complex'});
-      steps.push({label:'Quadratic formula',row:[C(v),C('='),{t:'frac',a:[...casRow('-('+b+')'),C('±'),{t:'sqrt',a:casRow(disc)}],b:casRow('2*('+a+')')}]});
-    }else{
-      let fac=null; try{ fac=NJ('factor('+cf.ex+')').toString(); }catch(e){}
-      if(fac&&reallyFactors(fac,v)) steps.push({label:'Factorise, then set each factor to zero',row:eqRow(casRow(fac),[C('0')])});
-      else steps.push({label:'This degree-'+n+' polynomial has no simple factorisation, so its roots are found numerically'});
-    }
-  }
-  const pa=parseCAS(p), numericOnly=onlyNum(pa,v);
-  /* the two sides apart, so the scan can tell a real match from one that rounding or underflow makes (eˣ⁻¹⁰⁰⁰ = 0, tanh(x + 50) = 1) */
-  const sides=parts.length===2?parts.map(t=>parseCAS(t)):[pa,parseCAS('0')];
-  if(parts.length===2&&numericOnly){
-    let zero=false; try{ zero=NJ('expand('+p+')').toString()==='0'; }catch(e){}
-    if(!zero&&!cf) zero=!!scan(sides,v).all;
-    if(zero) return {blocks:[{title:'Solution',row:[C('every '+v+' is a solution')]}],steps:[{label:'Move everything to one side and simplify',row:eqRow([C('0')],[C('0')])}],note:'Both sides are equal for every value of '+v+', so the equation is an identity.'};
-  }
-  let res=null;
-  if(cf&&numericOnly) res=polySolve(cf.ex,v);
-  else if(numericOnly) res=funcSolve(sides,v);
-  else{
-    /* letters other than the unknown: only the algebra engine can answer, so keep its real, exact-looking roots */
-    let roots=[]; try{ roots=listOf(NJ.solve(parts.length===2?src:src+'=0',v).toString()); }catch(e){}
-    roots=roots.filter(r=>!hasSym(parseCAS(r),'i')&&!BIGRAT.test(r));
-    res={sols:roots.map(r=>({row:casRow(r),re:NaN,im:0})),numeric:false};
-  }
-  const sols=res.sols;
-  if(!sols.length) throw new SolveError(numericOnly?'No solution was found for '+v+'. Checked: real values between −10¹² and 10¹²'+(cf?' and complex roots of the polynomial':'')+'.':'No solution was found for '+v+'.');
-  const row=[C(v),C('=')]; if(res.before) row.push(C('…'),C(','),C(' '));
-  sols.forEach((r,i)=>{ if(i) row.push(C(','),C(' ')); row.push(...r.row); });
-  if(res.after) row.push(C(','),C(' '),C('…'));
-  if(cf) steps.push({label:sols.length>1?'Solutions':'Solution',row});
-  const blocks=[{title:sols.length>1?'Solutions':'Solution',row,send:sols.length===1?sols[0].row:null}];
-  const whole=x=>Math.abs(x-Math.round(x))<1e-12;
-  if(sols.some(r=>!r.dec&&Number.isFinite(r.re)&&!(whole(r.re)&&whole(r.im)))){ const dr=[C(v),C('≈')]; sols.forEach((r,i)=>{ if(i) dr.push(C(','),C(' ')); dr.push(...cplxDec(r.re,r.im)); }); blocks.push({title:'Decimal',row:dr}); }
-  let note='';
-  if(res.scan) note='Found numerically: '+(sols.length>1?'these are the real solutions nearest 0':'this is the only real solution found between −10¹² and 10¹²')+(res.before||res.after?'. There are more, for example because the equation repeats periodically':'')+'.'+(/sin|cos|tan|sec|csc|cot/.test(src)?' Trigonometric functions here use radians.':'');
-  else if(res.numeric) note='Some roots have no simple exact form, so they were found numerically and are shown as decimals.';
-  else if(!cf) note='Worked steps are only available for polynomial equations; these solutions come from the algebra engine.';
-  if(res.complex) note=(note?note+' ':'')+'Complex roots are included because the polynomial has fewer real roots than its degree.';
-  return {blocks,steps,note};
-}); }
+/* functions in a result that the calculator itself doesn't have, such as Si(x) */
+const strange=row=>{ const out=new Set(); (function go(r){ r.forEach(n=>{ if(n.t==='c'){ const m=/^([A-Za-z]{2,})\($/.exec(n.v); if(m&&!F[m[1]]&&!NAMES.includes(m[1])) out.add(m[1]); } else kidsOf(n).forEach(go); }); })(row); return [...out]; };
 
 /* ---------- reliable roots ----------
    The algebra library's solve() returns wrong complex roots (x² + 1 = 0 gives ±i/2) and rational
@@ -877,6 +695,255 @@ function funcSolve(sides,v){
   return {sols:keep,scan:true,before:keep.length&&keep[0].re>lo,after:keep.length&&keep[keep.length-1].re<hi};
 }
 
+/* ---------- two equations that aren't both linear, in two unknowns ----------
+   One equation is rearranged for one unknown and put into the other, which leaves a single equation. The algebra engine alone
+   often returns just one of the answers, or none. Every pair is checked in both equations; complex answers are left out. */
+const subst=(a,n,e)=>a.k==='sym'?(a.n===n?e:a):a.k==='num'?a:Object.assign({},a,{a:a.a instanceof Array?a.a.map(t=>subst(t,n,e)):subst(a.a,n,e)},a.b?{b:subst(a.b,n,e)}:{});
+function isLinear(ps,names){ try{ return ps.every(p=>names.every(n=>{ const d=D(p,n,[]); return names.every(m=>free(d,m)); })); }catch(e){ return false; } }
+/* a polynomial in u as its coefficients [c0, c1, …], or null */
+function coeffsIn(p,u){ try{ const c=listOf(NJ('coeffs('+NJ('expand('+astStr(p)+')').toString()+','+u+')').toString()).map(parseCAS); return c.length&&c.every(t=>free(t,u)&&!hasSym(t,'i'))&&sameFn({k:'add',a:c.map((t,k)=>({k:'mul',a:[t,{k:'pow',a:{k:'sym',n:u},b:A.num(k)}]}))},p,u)?c:null; }catch(e){ return null; } }
+/* real roots of one equation in w: {sols:[{re,row,dec}], more} */
+function rootsOf([l,r],w){
+  const q={k:'add',a:[l,{k:'neg',a:r}]}, c=coeffsIn(q,w);
+  if(c&&c.length>1) return {sols:polySolve(NJ('expand('+astStr(q)+')').toString(),w).sols.filter(s=>s.im===0),more:false};
+  if(free(q,w)||(c&&c.length===1)){ const z=evalAst(q,{[w]:0.37}); if(Math.abs(z)<1e-12) throw new SolveError('This system has infinitely many solutions: the two equations overlap.'); return {sols:[],more:false}; }
+  try{ const f=funcSolve([l,r],w); return {sols:f.sols,more:!!(f.before||f.after),scan:true}; }
+  catch(e){ if(e instanceof SolveError) throw new SolveError('This system has infinitely many solutions: the two equations overlap.'); throw e; }
+}
+function solvePair(eqs,names){
+  const [x,y]=names, sides=eqs.map(e=>e.split('=').map(parseCAS)), ps=sides.map(([l,r])=>({k:'add',a:[l,{k:'neg',a:r}]}));
+  let best=null;
+  for(let i=0;i<2;i++) for(const u of [y,x]){ const c=coeffsIn(ps[i],u); if(!c||c.length<2||c.length>3) continue;
+    const w=u===x?y:x, cost=c.length===2?(free(c[1],w)?0:1):2; if(!best||cost<best.cost) best={i,u,w,c,cost}; }
+  if(!best) return null;
+  const {i,u,w,c}=best, other=sides[1-i], rows=[], found=[]; let more=false, scanned=false;
+  const holds=env=>sides.every(([l,r])=>{ const a=evalAst(l,env), b=evalAst(r,env); return Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a-b)<=1e-7*(1+Math.abs(a)+Math.abs(b)); });
+  const put=(wv,uv)=>{ if(Number.isFinite(wv)&&Number.isFinite(uv)&&holds({[w]:wv,[u]:uv})&&!found.some(f=>Math.abs(f[w]-wv)<=1e-7*(1+Math.abs(wv))&&Math.abs(f[u]-uv)<=1e-7*(1+Math.abs(uv)))) found.push({[w]:wv,[u]:uv}); };
+  const roots=(sd,n)=>{ const r=rootsOf(sd,n); more=more||r.more; scanned=scanned||!!r.scan; r.sols.forEach(s=>{ if(!s.dec) rows.push(s); }); return r.sols.map(s=>s.re); };
+  const sq=parseCAS('('+astStr(c[1])+')^2-4*('+(c[2]?astStr(c[2]):'0')+')*('+astStr(c[0])+')'), zero=A.num(0);
+  const branches=c.length===2?[{k:'neg',a:{k:'div',a:c[0],b:c[1]}}]
+    :[1,-1].map(sg=>({k:'div',a:{k:'add',a:[{k:'neg',a:c[1]},sg>0?A.fn('sqrt',sq):{k:'neg',a:A.fn('sqrt',sq)}]},b:{k:'mul',a:[A.num(2),c[2]]}}));
+  const steps=[];
+  branches.forEach(b=>{
+    if(c.length===2){ let t=b; try{ t=parseCAS(NJ(astStr(b)).toString()); if(!agrees(b,t,w)) t=b; }catch(e){}
+      steps.push({label:'Rearrange one equation for '+u,row:eqRow([C(u)],P(t))},{label:'Put that into the other equation, which leaves only '+w,row:eqRow(P(subst(other[0],u,t)),P(subst(other[1],u,t)))}); }
+    roots(other.map(t=>subst(t,u,b)),w).forEach(wv=>{ const env={[w]:wv}; let uv=evalAst(b,env);
+      if(c.length===3){ const dv=evalAst(sq,env), q=evalAst(c[1],env), a=evalAst(c[2],env); if(dv<0&&dv>-1e-9*(1+q*q)) uv=-q/(2*a); }   /* the two answers meet: rounding can push the square root just below 0 */
+      put(wv,uv); });
+  });
+  /* where the coefficient of u is 0 the rearrangement divides by 0; look there separately, as for x = 0 in x·y = 0 */
+  const lead=c[c.length-1];
+  if(!free(lead,w)) roots([lead,zero],w).forEach(wv=>{ const at={k:'num',v:plainNum(Math.abs(wv))}, n=wv<0?{k:'neg',a:parseCAS(at.v)}:parseCAS(at.v);
+    try{ roots(sides[1-i].map(t=>subst(t,w,n)),u).forEach(uv=>put(wv,uv)); }catch(e){} });
+  if(steps.length) steps.push({label:'Solve it, then work out '+u+' for each value of '+w});
+  const show=v=>{ const k=rows.find(s=>Math.abs(s.re-v)<=1e-9*(1+Math.abs(v))); if(k) return k.row; const r=ratApprox(v,999,1e-10); if(r) return frow(fr(r[0],r[1])); return exactRow(v,'sqrt')||decRow(v); };
+  found.sort((a,b)=>a[x]-b[x]||a[y]-b[y]);
+  return {found,more,scanned,steps,row:f=>[C(x),C('='),...show(f[x]),C(','),C(' '),C(y),C('='),...show(f[y])]};
+}
+
+if(typeof module!=='undefined') module.exports={solvePair,isLinear,polySolve,runTidy:tidyRoots,strange,antiCheck,agrees,derivCheck,plainNum,casStr,parseCAS,astStr,P,casRow,D,sameFn,evalAst,intRule,splitConst,rref,fdet,parseCell,fr,fstr,GEO,geoNum,triAngle,triSvg,FIG,svgWrap,A,listOf,splitTop,fmulM,identF,frow};
+
+/*UI*/
+if(typeof document!=='undefined'){
+const SV={tool:'deriv',
+  d:{row:[C('x'),{t:'pow',a:[C('2')]},C('sin('),C('x'),C(')')],v:'x',n:1},
+  i:{row:[C('x'),C('e'),{t:'pow',a:[C('x')]}],lo:[],hi:[],v:'x'},
+  a:{row:[C('x'),{t:'pow',a:[C('2')]},C('−'),C('5'),C('x'),C('+'),C('6'),C('='),C('0')],v:'x'},
+  m:{r:3,c:3,A:[['2','1','−1'],['−3','−1','2'],['−2','1','2']],br:3,bc:1,B:[['8'],['−11'],['−3']]},
+  g:{shape:'tri',vals:{tri:{a:'3',b:'4',c:'5'},pyth:{a:'3',b:'4'},iso:{a:'5',b:'6'},circle:{r:'2'},sector:{r:'3',t:'60'},rect:{w:'4',h:'3'},poly:{n:'6',s:'2'},sphere:{r:'3'},cyl:{r:'2',h:'5'},cone:{r:'3',h:'4'},box:{l:'4',w:'3',h:'2'}}},
+  out:{}
+};
+const TOOLS=[['deriv','Derivative'],['integ','Integral'],['alg','Algebra'],['mat','Matrix'],['geo','Geometry']];
+const host=$('#solve');
+const needLib=()=>{ if(!getNJ()) throw new SolveError('The algebra library did not load, so symbolic results are unavailable. Check the connection and reload. Matrix and Geometry still work.'); };
+const addMath=(parent,row,cls)=>{ const d=el('div','smath'+(cls?' '+cls:'')); parent.appendChild(d); staticMath(d,row); return d; };
+
+
+function show(tool,res){ SV.out[tool]=res; renderOut(); }
+function renderOut(){
+  const o=$('#sout'); if(!o) return; o.textContent=''; const res=SV.out[SV.tool]; if(!res) return;
+  if(res.error){ o.appendChild(el('p','serr',res.error)); return; }
+  (res.blocks||[]).forEach(b=>{
+    o.appendChild(el('h3','',b.title));
+    if(b.row) addMath(o,b.row,'res');
+    if(b.table){ const t=el('div','gtable'); b.table.forEach(([n,v,u])=>{ t.append(el('span','',n),el('strong','',g8(v)+(u||''))); }); o.appendChild(t); }
+    if(b.svg){ const w=el('div','gsvg'); w.innerHTML=b.svg; o.appendChild(w); }
+    if(b.note) o.appendChild(el('p','snote',b.note));
+    const odd=b.send?strange(b.send):[]; if(odd.length) o.appendChild(el('p','snote',odd.join(' and ')+(odd.length>1?' are special functions':' is a special function')+' that the calculator can’t work out, so this result can’t be sent to it.'));
+    if(b.send&&!odd.length){ const r=el('div','trow');
+      const s=el('button','btn','Send to calculator'); s.type='button'; s.onclick=()=>{ setView('calc'); setActive(mainEd); mainEd.insRow(clone(b.send)); }; r.appendChild(s);
+      if(b.graph){ const g=el('button','btn','Graph it'); g.type='button'; g.disabled=fns.length>=6; g.onclick=()=>{ fns.push({row:clone(b.send),on:true}); buildFnList(); setView('graph'); draw(); save(); }; r.appendChild(g); }
+      o.appendChild(r); }
+  });
+  if(res.steps&&res.steps.length){
+    o.appendChild(el('h3','','Steps'));
+    const ol=el('ol','steps');
+    o.appendChild(ol);
+    res.steps.forEach(s=>{ if(s.head){ ol.appendChild(el('li','shead',s.label)); return; } const li=el('li'); ol.appendChild(li); if(s.label) li.appendChild(el('div','slabel',s.label)); if(s.row) addMath(li,s.row); });
+  }
+  if(res.note) o.appendChild(el('p','snote',res.note));
+}
+const guard=(tool,f)=>()=>{ try{ show(tool,f()); }catch(e){ show(tool,{error:e instanceof SolveError||e instanceof CalcError?(e instanceof CalcError?(e.kind==='slow'?'This would take too long to work out. Try simpler limits or a smaller range.':'Check the expression: something is missing or out of place.'):e.message):'The algebra engine could not handle this input ('+(e.message||'unknown error')+').'}); } };
+const onlyX=row=>{ try{ const f=compile(ser(row)); return !f.eq; }catch(e){ return false; } };
+const ORD=['','First','Second','Third','Fourth'];
+
+const runDeriv=guard('deriv',()=>{
+  needLib(); const st=SV.d, v=st.v; PV=v; let cur=casStr(st.row), ast=parseCAS(cur); const input=P(ast), steps=[]; let missing=false, corrected=false, unsure=false;
+  for(let k=1;k<=st.n;k++){
+    let res=null, rAst=null, s=[], mine=null;
+    try{ res=NJ('diff('+cur+','+v+')').toString(); rAst=parseCAS(res); }catch(e){ res=null; }   /* it overflows on some plain sums, such as 1/(x+3) + 4/(x+1) */
+    try{ mine=D(ast,v,s); }catch(e){ s=null; }
+    if(!res){
+      if(!s||derivCheck(ast,mine,v)==='bad') throw new SolveError('The algebra engine could not differentiate this.');
+      rAst=mine; try{ const t=parseCAS(NJ(astStr(mine)).toString()); if(derivCheck(ast,t,v)==='ok') rAst=t; }catch(e){}
+      res=astStr(rAst); corrected=true;
+    }else if(s&&!sameFn(mine,rAst,v)&&!(free(rAst,v)&&Math.abs(evalAst(mine,{[v]:0.37})-evalAst(rAst,{}))<1e-9)){
+      /* the steps and the engine disagree: keep whichever passes a numerical check (the engine is sometimes wrong) */
+      if(derivCheck(ast,rAst,v)==='bad'&&derivCheck(ast,mine,v)==='ok'){
+        let best=mine; try{ const t=parseCAS(NJ(astStr(mine)).toString()); if(derivCheck(ast,t,v)==='ok') best=t; }catch(e){}
+        rAst=best; res=astStr(best); corrected=true;
+      }else s=null;
+    }
+    if(!s&&derivCheck(ast,rAst,v)==='bad') unsure=true;
+    if(st.n>1) steps.push({head:true,label:ORD[k]+' derivative'});
+    if(s){ steps.push(...s); steps.push({label:'Simplify',row:P(rAst)}); } else { missing=true; steps.push({label:'No worked steps for this one; the result comes straight from the algebra engine',row:P(rAst)}); }
+    cur=res; ast=rAst;
+  }
+  const out=P(ast), dn=st.n===1?[C('d')]:[C('d'),{t:'pow',a:chars(st.n)}], dd=st.n===1?[C('d'),C(v)]:[C('d'),C(v),{t:'pow',a:chars(st.n)}];
+  return {blocks:[{title:'Result',row:eqRow([{t:'frac',a:dn,b:dd},...paren(input)],out),send:out,graph:v==='x'&&onlyX(out)}],steps,note:unsure?'Warning: a numerical check of this result did not match the derivative. Treat it with caution.':missing?'':corrected?'Each step was checked numerically.':'Each step was checked numerically against the engine’s answer.'};
+});
+
+/* a value the numerical integrator can't vouch for counts as none, so the messages about diverging integrals below apply */
+const numInt=(g,a,b)=>{ try{ return integrateAny(g,a,b); }catch(e){ if(e.kind==='conv') return NaN; throw e; } };
+const runInteg=guard('integ',()=>{
+  needLib(); const st=SV.i, v=st.v; PV=v; const expr=casStr(st.row), ast=parseCAS(expr), input=P(ast);
+  const hasB=st.lo.length||st.hi.length; if(hasB&&!(st.lo.length&&st.hi.length)) throw new SolveError('Fill in both limits, or leave both empty for an indefinite integral.');
+  const g=x=>evalAst(ast,{[v]:x});
+  let F=null; try{ const r=NJ('integrate('+forInt(expr)+','+v+')').toString(); if(!/integrate|defint/.test(r)) F=tidyRoots(r); }catch(e){}
+  /* The engine gets some antiderivatives wrong (x·eˣ/(x + 1), eˣ·x·cos x): differentiate its answer numerically and drop one that
+     doesn't give back the integrand. Small test points first; if nothing is defined there, the wider SAME_AT points. */
+  let seen=0;
+  if(F){ const c=antiCheck(F,g,v,hasSym(ast,'i')); seen=c.seen; if(!c.ok) F=null; }
+  const blocks=[], steps=[]; let note='';
+  /* a sum is bracketed, so ∫(3x + sin(x)) dx isn't read as 3x + ∫sin(x) dx */
+  const intHead=(lo,hi)=>[{t:'int',lo:lo||[],hi:hi||[],a:ast.k==='add'?paren(input):input,indef:!lo&&!hi,dv:v}];
+  if(F){
+    const FA=parseCAS(F), out=P(FA);
+    const terms=ast.k==='add'?ast.a:[ast];
+    if(terms.length>1) steps.push({label:'Sum rule: integrate each term separately',row:input});
+    terms.forEach(t=>{
+      const {neg,cs,core}=splitConst(t,v); let r; try{ r=NJ('integrate('+forInt(astStr(t))+','+v+')').toString(); }catch(e){ return; } if(/integrate/.test(r)||!antiCheck(r,x=>evalAst(t,{[v]:x}),v,hasSym(t,'i')).ok) return; r=tidyRoots(r);
+      steps.push({label:(cs.length||neg?'Constant multiple rule, then ':'')+intRule(core,v),row:eqRow([{t:'int',lo:[],hi:[],a:P(t),indef:true,dv:v}],casRow(r))});
+    });
+    steps.push({label:'Combine and add the constant of integration',row:[...out,C('+'),C('C')]});
+    note=!seen?'This result could not be checked numerically.':'Checked: differentiating the result numerically gives back the integrand.';
+    if(!hasB) blocks.push({title:'Result',row:eqRow(intHead(),[...out,C('+'),C('C')]),send:out,graph:v==='x'&&onlyX(out)});
+    else{
+      const a=casStr(st.lo), b=casStr(st.hi), num=numInt(g,evalAst(parseCAS(a),{}),evalAst(parseCAS(b),{}));
+      let ex=null; if(!/Infinity/.test(a+b)){ try{ ex=NJ('('+NJ(F,{[v]:'('+b+')'}).toString()+')-('+NJ(F,{[v]:'('+a+')'}).toString()+')').toString(); }catch(e){} }
+      const exv=ex&&decOf(ex), good=exv!==null&&exv!==undefined&&ex&&Math.abs(exv-num)<1e-6*(1+Math.abs(num));
+      if(!good&&!Number.isFinite(num)) throw new SolveError('The integral could not be evaluated over these limits: it may diverge, or the integrand may be undefined somewhere between them.');
+      steps.push({label:'Apply the limits: F(upper) − F(lower)',row:good?casRow(ex):decRow(num)});
+      blocks.push({title:'Result',row:eqRow(intHead(P(parseCAS(a)),P(parseCAS(b))),good?[...casRow(ex),...(rat(parseCAS(ex))?[]:[C('≈'),...decRow(exv)])]:decRow(num)),send:good?casRow(ex):decRow(num)});
+      blocks.push({title:'Antiderivative',row:[...out,C('+'),C('C')]});
+      if(!good) note+=' The definite value shown was computed numerically.';
+    }
+  }else{
+    if(!hasB) throw new SolveError('No closed-form antiderivative was found for this integrand. Add limits to get a numerical value.');
+    const a=casStr(st.lo), b=casStr(st.hi), num=numInt(g,evalAst(parseCAS(a),{}),evalAst(parseCAS(b),{}));
+    if(!Number.isFinite(num)) throw new SolveError('The integral could not be evaluated over these limits: it may be infinite, or the integrand may be undefined somewhere between them.');
+    blocks.push({title:'Result (numerical)',row:eqRow(intHead(P(parseCAS(a)),P(parseCAS(b))),decRow(num)),send:decRow(num)});
+    note='No closed-form antiderivative was found, so this value was computed numerically.';
+  }
+  return {blocks,steps,note};
+});
+
+function runAlg(op){ return guard('alg',()=>{
+  needLib(); const st=SV.a, v=st.v; PV=v; const src=casStr(st.row);
+  if(op!=='solve'){
+    if(src.includes('=')||src.includes(',')) throw new SolveError('Simplify, Expand and Factor take a single expression without = or commas.');
+    const r=NJ(op+'('+src+')').toString(), name={simplify:'Simplified',expand:'Expanded',factor:'Factorised'}[op], out=casRow(r);
+    if(!agrees(parseCAS(src),parseCAS(r),v)) throw new SolveError('The algebra engine could not '+op+' this correctly: its answer failed a numerical check, so it is not shown.');
+    return {blocks:[{title:name,row:eqRow(casRow(src),out),send:out,graph:v==='x'&&onlyX(out)}],note:'Worked steps are not available for '+op+'; the result comes from the algebra engine.'};
+  }
+  const eqs=splitTop(src,',').filter(Boolean);
+  if(eqs.length>1){
+    if(!eqs.every(e=>e.split('=').length===2)) throw new SolveError('Each equation in a system needs exactly one = sign.');
+    const names=[...new Set(eqs.flatMap(e=>e.split('=').flatMap(t=>[...syms(parseCAS(t))])))].filter(n=>n!=='pi'&&n!=='e').sort();
+    const linear=isLinear(eqs.map(e=>{ const [l,r]=e.split('='); return {k:'add',a:[parseCAS(l),{k:'neg',a:parseCAS(r)}]}; }),names);
+    if(!linear&&eqs.length===2&&names.length===2&&!names.includes('i')){
+      let p=null; try{ p=solvePair(eqs,names); }catch(e){ if(e instanceof SolveError||(e instanceof CalcError&&e.kind==='slow')) throw e; }
+      if(p&&!p.found.length) throw new SolveError('No real solution was found for this system.'+(p.scanned?' Checked: real values between −10¹² and 10¹².':''));
+      if(p){ const k=p.found.length, few=p.found.slice(0,8);
+        return {blocks:few.map((f,i)=>({title:k>1?'Solution '+(i+1):'Solution',row:p.row(f)})),steps:p.steps,
+          note:(k>1?'These '+(k>8?'8 are some of the':few.length+' are the')+' real solutions; each one was':'This is the only real solution found; it was')+' checked in both equations.'+(p.more||k>8?' There are more.':p.scanned?' They were found numerically, between −10¹² and 10¹².':'')}; }
+    }
+    /* the engine rewrites the array it is given, so it gets a copy; it throws for systems without a single solution */
+    let sol=null; try{ sol=NJ.solveEquations(eqs.slice()); }catch(e){} if(!sol||!sol.length) throw new SolveError('No unique solution was found for this system.');
+    /* every value must be a plain number or expression, and must satisfy every equation */
+    if(sol.some(q=>q.length!==2)) throw new SolveError('No unique solution was found for this system.');
+    const env={}; for(const [n,val] of sol){ if(typeof val!=='number'&&typeof val!=='string') throw new SolveError('No unique solution was found for this system.'); env[n]=typeof val==='number'?val:evalAst(parseCAS(String(val)),{}); }
+    if(!eqs.every(e=>{ const [l,r]=e.split('='), a=evalAst(parseCAS(l),env), b=evalAst(parseCAS(r),env); return Number.isFinite(a)&&Number.isFinite(b)&&Math.abs(a-b)<=1e-6*(1+Math.abs(a)+Math.abs(b)); }))
+      throw new SolveError('No unique solution was found for this system.');
+    const row=[]; sol.forEach(([n,val],i)=>{ if(i) row.push(C(','),C(' ')); const r=typeof val==='number'?ratApprox(val,99999,1e-11):null; row.push(C(n),C('='),...(r?frow(fr(r[0],r[1])):typeof val==='number'?decRow(val):casRow(String(val)))); });
+    return {blocks:[{title:'Solution',row}],note:'Systems are solved by the algebra engine (elimination); worked steps are not shown. Use the Matrix calculator for row-by-row steps on linear systems.'+(linear?'':' These equations aren’t all linear, so there may be other solutions.')};
+  }
+  const parts=src.split('='); if(parts.length>2) throw new SolveError('Use a single = sign.');
+  const p=parts.length===2?'('+parts[0]+')-('+parts[1]+')':src, steps=[];
+  let cf=null; try{ const ex=NJ('expand('+p+')').toString(), c=listOf(NJ('coeffs('+ex+','+v+')').toString());
+    const chk=parseCAS(c.map((x,k)=>'('+x+')*'+v+'^'+k).join('+')); if(c.length>1&&c.every(x=>free(parseCAS(x),v))&&sameFn(chk,parseCAS(p),v)) cf={c,ex}; }catch(e){}
+  if(cf){
+    const n=cf.c.length-1, std=eqRow(casRow(cf.ex),[C('0')]);
+    steps.push({label:'Move everything to one side and collect terms',row:std});
+    if(n===1){ const [b,a]=cf.c; steps.push({label:'Isolate the '+v+' term',row:eqRow(casRow('('+a+')*'+v),casRow('-('+b+')'))},{label:'Divide both sides by the coefficient of '+v,row:eqRow([C(v)],casRow(NJ('-('+b+')/('+a+')').toString()))}); }
+    else if(n===2){
+      const [c0,b,a]=cf.c, disc=NJ('('+b+')^2-4*('+a+')*('+c0+')').toString(), dv=decOf(disc);
+      steps.push({label:'Identify the coefficients of a'+v+'² + b'+v+' + c = 0',row:[C('a'),C('='),...casRow(a),C(','),C(' '),C('b'),C('='),...casRow(b),C(','),C(' '),C('c'),C('='),...casRow(c0)]});
+      let fac=null; try{ fac=NJ('factor('+cf.ex+')').toString(); }catch(e){}
+      if(fac&&reallyFactors(fac,v)&&!/sqrt|\^\(?1\/2/.test(fac)) steps.push({label:'It factorises, so each bracket can be set to zero',row:eqRow(casRow(fac),[C('0')])});
+      steps.push({label:'Discriminant: Δ = b² − 4ac',row:eqRow([C('Δ')],casRow(disc))});
+      if(dv!==null) steps.push({label:dv>1e-12?'Δ is positive, so there are two real solutions':Math.abs(dv)<=1e-12?'Δ is zero, so there is one repeated solution':'Δ is negative, so the solutions are complex'});
+      steps.push({label:'Quadratic formula',row:[C(v),C('='),{t:'frac',a:[...casRow('-('+b+')'),C('±'),{t:'sqrt',a:casRow(disc)}],b:casRow('2*('+a+')')}]});
+    }else{
+      let fac=null; try{ fac=NJ('factor('+cf.ex+')').toString(); }catch(e){}
+      if(fac&&reallyFactors(fac,v)) steps.push({label:'Factorise, then set each factor to zero',row:eqRow(casRow(fac),[C('0')])});
+      else steps.push({label:'This degree-'+n+' polynomial has no simple factorisation, so its roots are found numerically'});
+    }
+  }
+  const pa=parseCAS(p), numericOnly=onlyNum(pa,v);
+  /* the two sides apart, so the scan can tell a real match from one that rounding or underflow makes (eˣ⁻¹⁰⁰⁰ = 0, tanh(x + 50) = 1) */
+  const sides=parts.length===2?parts.map(t=>parseCAS(t)):[pa,parseCAS('0')];
+  if(parts.length===2&&numericOnly){
+    let zero=false; try{ zero=NJ('expand('+p+')').toString()==='0'; }catch(e){}
+    if(!zero&&!cf) zero=!!scan(sides,v).all;
+    if(zero) return {blocks:[{title:'Solution',row:[C('every '+v+' is a solution')]}],steps:[{label:'Move everything to one side and simplify',row:eqRow([C('0')],[C('0')])}],note:'Both sides are equal for every value of '+v+', so the equation is an identity.'};
+  }
+  let res=null;
+  if(cf&&numericOnly) res=polySolve(cf.ex,v);
+  else if(numericOnly) res=funcSolve(sides,v);
+  else{
+    /* letters other than the unknown: only the algebra engine can answer, so keep its real, exact-looking roots */
+    let roots=[]; try{ roots=listOf(NJ.solve(parts.length===2?src:src+'=0',v).toString()); }catch(e){}
+    roots=roots.filter(r=>!hasSym(parseCAS(r),'i')&&!BIGRAT.test(r));
+    res={sols:roots.map(r=>({row:casRow(r),re:NaN,im:0})),numeric:false};
+  }
+  const sols=res.sols;
+  if(!sols.length) throw new SolveError(numericOnly?'No solution was found for '+v+'. Checked: real values between −10¹² and 10¹²'+(cf?' and complex roots of the polynomial':'')+'.':'No solution was found for '+v+'.');
+  const row=[C(v),C('=')]; if(res.before) row.push(C('…'),C(','),C(' '));
+  sols.forEach((r,i)=>{ if(i) row.push(C(','),C(' ')); row.push(...r.row); });
+  if(res.after) row.push(C(','),C(' '),C('…'));
+  if(cf) steps.push({label:sols.length>1?'Solutions':'Solution',row});
+  const blocks=[{title:sols.length>1?'Solutions':'Solution',row,send:sols.length===1?sols[0].row:null}];
+  const whole=x=>Math.abs(x-Math.round(x))<1e-12;
+  if(sols.some(r=>!r.dec&&Number.isFinite(r.re)&&!(whole(r.re)&&whole(r.im)))){ const dr=[C(v),C('≈')]; sols.forEach((r,i)=>{ if(i) dr.push(C(','),C(' ')); dr.push(...cplxDec(r.re,r.im)); }); blocks.push({title:'Decimal',row:dr}); }
+  let note='';
+  if(res.scan) note='Found numerically: '+(sols.length>1?'these are the real solutions nearest 0':'this is the only real solution found between −10¹² and 10¹²')+(res.before||res.after?'. There are more, for example because the equation repeats periodically':'')+'.'+(/sin|cos|tan|sec|csc|cot/.test(src)?' Trigonometric functions here use radians.':'');
+  else if(res.numeric) note='Some roots have no simple exact form, so they were found numerically and are shown as decimals.';
+  else if(!cf) note='Worked steps are only available for polynomial equations; these solutions come from the algebra engine.';
+  if(res.complex) note=(note?note+' ':'')+'Complex roots are included because the polynomial has fewer real roots than its degree.';
+  return {blocks,steps,note};
+}); }
+
 /* matrix */
 function readMat(which){
   const m=SV.m, R=which==='A'?m.r:m.br, Cn=which==='A'?m.c:m.bc, src=m[which], M=[];
@@ -911,13 +978,13 @@ function runMat(op){ return guard('mat',()=>{
     let poly; if(n===1) poly='x-'+f(d); else if(n===2) poly='x^2-'+f(tr)+'*x+'+f(d);
     else{ let m2=fr(0); for(let i=0;i<3;i++){ const mn=Am.filter((_,r)=>r!==i).map(r=>r.filter((_,k)=>k!==i)); m2=fadd(m2,fdet(mn)); } poly='x^3-'+f(tr)+'*x^2+'+f(m2)+'*x-'+f(d); }
     const ren=a=>{ if(a.k==='sym'&&a.n==='x') return {k:'sym',n:'λ'}; const o={...a}; if(a.a instanceof Array) o.a=a.a.map(ren); else if(a.a) o.a=ren(a.a); if(a.b) o.b=ren(a.b); return o; };
-    PV='λ'; const pe=NJ('expand('+poly+')').toString();
+    PV='λ'; try{ const pe=NJ('expand('+poly+')').toString();
     steps.push({label:'Characteristic equation: det(A − λI) = 0',row:eqRow(P(ren(parseCAS(pe))),[C('0')])});
     const row=[C('λ'),C('=')], sep=i=>{ if(i) row.push(C(','),C(' ')); };
     const pr=polySolve(pe,'x'); numeric=pr.numeric; if(!pr.sols.length) throw new SolveError('The eigenvalues could not be found.');
     pr.sols.forEach((r,i)=>{ sep(i); row.push(...r.row); });
-    steps.push({label:'Solve for λ',row}); PV='x';
-    return res('Eigenvalues',row,null,numeric?'Some eigenvalues have no simple exact form, so they were found numerically and are shown as decimals.':'');
+    steps.push({label:'Solve for λ',row});
+    return res('Eigenvalues',row,null,numeric?'Some eigenvalues have no simple exact form, so they were found numerically and are shown as decimals.':''); }finally{ PV='x'; }
   }
   const Bm=readMat('B');
   if(op==='add'||op==='sub'){ if(Am.length!==Bm.length||Am[0].length!==Bm[0].length) throw new SolveError('A and B must be the same size to add or subtract.'); const R=Am.map((r,i)=>r.map((x,j)=>(op==='add'?fadd:fsub)(x,Bm[i][j]))); return res(op==='add'?'Sum':'Difference',lab(op==='add'?'A + B':'A − B',R),[matNode(R)],'Add or subtract matching entries.'); }
@@ -951,7 +1018,7 @@ const runGeo=guard('geo',()=>{
 });
 
 /* layout */
-function varInput(st,run){ const i=el('input'); i.id='svVar'; i.value=st.v; i.maxLength=1; i.style.width='44px'; i.oninput=()=>{ if(/^[a-zA-Z]$/.test(i.value)&&!'ei'.includes(i.value)){ st.v=i.value; } }; i.onchange=()=>{ i.value=st.v; }; return i; }
+function varInput(st,run){ const i=el('input'); i.id='svVar'; i.value=st.v; i.maxLength=1; i.style.width='44px'; i.oninput=()=>{ if(/^[a-zA-Z]$/.test(i.value)&&!'ei'.includes(i.value)) st.v=i.value; else if(i.value){ i.value=st.v; i.select(); } };   /* e and i are numbers, not names for the unknown */ i.onchange=()=>{ i.value=st.v; }; return i; }
 const labFor=(t,f)=>{ const l=el('label','',t); l.htmlFor=f; return l; };
 function edBox(label,row,onRow,onEnter,cls){
   const w=el('div','sfield'+(cls?' '+cls:'')); w.appendChild(el('span','lab',label));
@@ -981,7 +1048,7 @@ function buildSolve(){
     inp.appendChild(el('p','snote','Type = from the keyboard or with 2nd then the = key. For a system, separate the equations with commas, for example 2x + y = 5, x − y = 1.'));
   }else if(SV.tool==='mat'){
     const m=SV.m, grid=(which,R,Cn)=>{ const g=el('div','mgrid'); g.style.gridTemplateColumns='repeat('+Cn+',minmax(44px,64px))';
-      for(let i=0;i<R;i++) for(let j=0;j<Cn;j++){ const c=el('input'); c.id='m'+which+i+'_'+j; c.setAttribute('aria-label',which+' row '+(i+1)+' column '+(j+1)); c.value=(m[which][i]||[])[j]||''; c.inputMode='decimal';
+      for(let i=0;i<R;i++) for(let j=0;j<Cn;j++){ const c=el('input'); c.id='m'+which+i+'_'+j; c.setAttribute('aria-label',which+' row '+(i+1)+' column '+(j+1)); c.value=(m[which][i]||[])[j]||''; c.inputMode='decimal'; c.dataset.extra='−/';
         c.oninput=()=>{ (m[which][i]=m[which][i]||[])[j]=c.value; }; g.appendChild(c); } return g; };
     const size=(id,label,cur,set)=>{ const s=el('select'); s.id=id; [1,2,3,4,5].forEach(n=>{ const o=el('option','',String(n)); o.value=n; s.appendChild(o); }); s.value=cur; s.onchange=()=>{ set(+s.value); buildSolve(); }; return [labFor(label,id),s]; };
     const ra=row(); ra.append(el('strong','','Matrix A'),...size('mAr','rows',m.r,v=>{ m.r=v; }),...size('mAc','columns',m.c,v=>{ m.c=v; })); inp.appendChild(grid('A',m.r,m.c));
@@ -993,7 +1060,7 @@ function buildSolve(){
     const st=SV.g, r=row(), s=el('select'); s.id='gShape'; Object.entries(GEO).forEach(([id,d])=>{ const o=el('option','',d.name); o.value=id; s.appendChild(o); }); s.value=st.shape; s.onchange=()=>{ st.shape=s.value; buildSolve(); autoRun(); };
     r.append(labFor('Shape','gShape'),s); const def=GEO[st.shape]; inp.appendChild(el('p','snote',def.hint));
     const g=el('div','gfields'); const vals=st.vals[st.shape]=st.vals[st.shape]||{};
-    def.fields.forEach(([k,label])=>{ const i=el('input'); i.id='g_'+k; i.inputMode='decimal'; i.value=vals[k]||''; i.oninput=()=>{ vals[k]=i.value; runGeo(); }; g.append(labFor(label,'g_'+k),i); });
+    def.fields.forEach(([k,label])=>{ const i=el('input'); i.id='g_'+k; i.inputMode='decimal'; i.dataset.extra='/␣'; i.value=vals[k]||''; i.oninput=()=>{ vals[k]=i.value; runGeo(); }; g.append(labFor(label,'g_'+k),i); });
     inp.appendChild(g);
     const r2=row(); const clr=el('button','btn','Clear values'); clr.type='button'; clr.onclick=()=>{ st.vals[st.shape]={}; SV.out.geo=null; buildSolve(); }; r2.appendChild(clr);
   }
