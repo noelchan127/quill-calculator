@@ -99,7 +99,7 @@ public class MainActivity extends Activity {
         s.setAllowFileAccess(false);
         s.setAllowContentAccess(false);
         s.setGeolocationEnabled(false);
-        s.setSaveFormData(false);
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) dontSaveForms(s);
         s.setTextZoom(100); // the keypad layout is sized for 100% text
         s.setSupportZoom(false);
 
@@ -112,6 +112,12 @@ public class MainActivity extends Activity {
         if (savedInstanceState == null || web.restoreState(savedInstanceState) == null) {
             web.loadUrl(START_URL);
         }
+    }
+
+    /** Only Android 7 has this setting; later versions leave form filling to the system. */
+    @SuppressWarnings("deprecation")
+    private static void dontSaveForms(WebSettings s) {
+        s.setSaveFormData(false);
     }
 
     /** Exposed to the page; only plays the standard keyboard-tap feedback, which follows the phone's touch-feedback setting. */
