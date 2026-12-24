@@ -39,13 +39,13 @@ updates:
     schedule:
       interval: monthly
     ignore:
-      # Android Gradle Plugin 9 is a major upgrade (needs Gradle 9 and build-script changes); done as its own tested change.
+      # A new major version of the Android Gradle Plugin (10) needs a matching Gradle and build-script changes; done as its own tested change.
       - dependency-name: com.android.application
         update-types: [version-update:semver-major]
-      # Gradle 9 goes with Android Gradle Plugin 9; done together as their own tested change.
+      # A new major version of Gradle (10) goes with the Android Gradle Plugin that supports it; done together as their own tested change.
       - dependency-name: gradle-wrapper
         update-types: [version-update:semver-major]
-      # From 1.17 AndroidX Core needs a newer compileSdk and Android Gradle Plugin; done together with that upgrade.
+      # From 1.17 AndroidX Core needs a newer compileSdk (now 35); done together with raising compileSdk and targetSdk.
       - dependency-name: androidx.core:*
         update-types: [version-update:semver-major, version-update:semver-minor]
     groups:

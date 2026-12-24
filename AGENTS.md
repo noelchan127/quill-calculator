@@ -21,7 +21,7 @@ Read this first, whichever AI tool you are (Claude, Codex, Gemini, etc.). `CLAUD
 | `tools/third_party_notices.py` | Regenerates `THIRD-PARTY-NOTICES.md`; run after changing dependencies. |
 | `.github/workflows/build.yml` | Builds web, Windows and Android on every push; see Releasing. |
 | `.github/release-notes.md` | This release's notes (what changed); rewritten before each release. |
-| `.github/dependabot.yml` | Grouped version updates: Actions weekly; npm (`web/`, `windows/`), Cargo (`windows/src-tauri`) and Gradle (`android/`) monthly. Tauri 3, nerdamer 2, Android Gradle Plugin 9 with Gradle 9, and AndroidX Core 1.17+ are held back as separate tested changes. |
+| `.github/dependabot.yml` | Grouped version updates: Actions weekly; npm (`web/`, `windows/`), Cargo (`windows/src-tauri`) and Gradle (`android/`) monthly. Tauri 3, nerdamer 2, Android Gradle Plugin 10 with Gradle 10, and AndroidX Core 1.17+ (needs compileSdk above 35) are held back as separate tested changes. |
 
 ## Making a change
 1. Edit `web/src/`.
@@ -42,7 +42,7 @@ Read this first, whichever AI tool you are (Claude, Codex, Gemini, etc.). `CLAUD
 - The Windows app can't be compiled in a Linux agent workspace (no Windows toolchain); push to `testing` and let CI build it.
 
 ## For the next release
-- Nothing pending. List changes since 1.3.0 here as they are made (for the release notes).
+- Changed since 1.3.0 (for the release notes): Android Gradle Plugin 8.13.2 to 9.5.3 and Gradle 8.14.9 to 9.9.4.
 
 ## Gotchas
 - Keep the Android package id, the Windows identifier (`io.github.noelchan127.calculator`) and the storage key `natcalc-v1` unchanged: updates and saved settings depend on them, whatever the app is called.
