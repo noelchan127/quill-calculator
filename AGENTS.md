@@ -60,7 +60,7 @@ Changed since 1.3.0 (for the release notes):
 - In `solve`, a run of samples that are exactly 0 is one root seen through rounding (x + 70 = 70 near 0), a side that only fades out (eˣ = 0), or a real range (|x| = x). Keep the three apart: the tests list examples of each.
 - `solvePair` in `solve.js` solves two equations by substitution and checks every pair in both. Don't merge roots of a polynomial that are only close in absolute terms: 10⁻⁹ and 2·10⁻⁹ are different answers.
 - Number boxes that open a phone's number pad list extra keys in `data-extra` (−, /, ␣ for a space); `showExtra` floats them above the keyboard on touch screens only.
-- Android Back calls `window.appBack()` in the page, which closes what is open on top and returns false when nothing is. From Android 13 the system reports Back through the `OnBackInvokedCallback` registered in `MainActivity.onCreate`, which calls the same `onBackPressed` that older versions use.
+- Android Back calls `window.appBack()` in the page, which closes what is open on top and returns false when nothing is. From Android 13 the system reports Back through the `OnBackInvokedCallback` registered in `MainActivity.onCreate`, and up to Android 12 through `onBackPressed`; both call `goBack`.
 - The Android job also runs `lintRelease`; only lint errors fail the build.
 - Don't find HTML tags with regular expressions in `web/build.py` (or elsewhere): GitHub CodeQL flags it as "Bad HTML filtering regexp". Use `html.parser`, as `inline_blocks` does.
 - Use `gh api` (REST) rather than GraphQL `gh` commands, which may be blocked in agent sessions.

@@ -2,6 +2,7 @@
 // Copyright (C) 2026 Noel Chan
 package io.github.noelchan127.calculator;
 
+import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Intent;
@@ -113,7 +114,7 @@ public class MainActivity extends Activity {
         // Android 13 and later report Back here (Android 16 no longer calls onBackPressed by itself).
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             getOnBackInvokedDispatcher().registerOnBackInvokedCallback(
-                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::onBackPressed);
+                    OnBackInvokedDispatcher.PRIORITY_DEFAULT, this::goBack);
         }
 
         if (savedInstanceState == null || web.restoreState(savedInstanceState) == null) {
@@ -169,20 +170,29 @@ public class MainActivity extends Activity {
         if (web != null) web.evaluateJavascript("window.setSystemDark&&window.setSystemDark(" + dark + ")", null);
     }
 
-    /**
-     * Back closes whatever is open on top in the page (menu, graph Window box, keypad); only when nothing is does it leave the app.
-     * Called by the system up to Android 12, and by the callback registered in onCreate from Android 13.
-     */
-    @SuppressWarnings("deprecation")
-    @Override
-    public void onBackPressed() {
+    /** Back closes whatever is open on top in the page (menu, graph Window box, keypad); only when nothing is does it leave the app. */
+    private void goBack() {
         if (web == null) {
-            super.onBackPressed();
+            leave();
             return;
         }
         web.evaluateJavascript("!!(window.appBack&&window.appBack())", handled -> {
-            if (!"true".equals(handled) && !isFinishing() && !isDestroyed()) MainActivity.super.onBackPressed();
+            if (!"true".equals(handled) && !isFinishing() && !isDestroyed()) leave();
         });
+    }
+
+    /** What Android itself does on Back: the app goes to the background, or closes on older versions. */
+    @SuppressWarnings("deprecation")
+    private void leave() {
+        super.onBackPressed();
+    }
+
+    /** Android 12 and earlier. Later versions use the callback registered in onCreate, so the check that says this is no longer called doesn't apply. */
+    @SuppressLint("GestureBackNavigation")
+    @SuppressWarnings("deprecation")
+    @Override
+    public void onBackPressed() {
+        goBack();
     }
 
     @Override
